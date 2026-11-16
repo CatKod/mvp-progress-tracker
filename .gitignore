@@ -44,3 +44,8 @@ next-env.d.ts
 
 .vercel
 
+.env*
+
+# review artifacts (UI audit screenshots + reports)
+.playwright-mcp/
+.review/screenshots/

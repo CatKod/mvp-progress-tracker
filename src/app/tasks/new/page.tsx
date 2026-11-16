@@ -17,11 +17,29 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { DIFFICULTIES, IMPACTS, PROGRESS_STATUSES, QUADRANTS, TASK_CATEGORIES } from "@/lib/types";
-import type { Difficulty, Impact, ProgressStatus, Quadrant, TaskCategory } from "@/lib/types";
-import { addDays, deriveQuadrant, fromISODate, toISODate } from "@/lib/domain";
+import {
+  DIFFICULTIES,
+  DIFFICULTY_BY_VALUE,
+  IMPACTS,
+  IMPACT_BY_VALUE,
+  PROGRESS_STATUSES,
+  QUADRANTS,
+  QUADRANT_BY_VALUE,
+  TASK_CATEGORIES,
+  CATEGORY_BY_VALUE,
+} from "@/lib/types";
+import type {
+  Difficulty,
+  Impact,
+  ProgressStatus,
+  Quadrant,
+  TaskCategory,
+} from "@/lib/types";
+import { addDays, deriveQuadrant, toISODate } from "@/lib/domain";
+import { useI18n } from "@/lib/i18n";
 
 function Form() {
+  const { t } = useI18n();
   const searchParams = useSearchParams();
   const { hydrated, tasks, members, upsertTask } = useTrackerApi();
   const editId = searchParams.get("edit");
@@ -42,32 +60,37 @@ function Form() {
   const [memo, setMemo] = useState("");
   const [category, setCategory] = useState<TaskCategory>("study");
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!hydrated || !editId) return;
-    const t = tasks.find((x) => x.id === editId);
-    if (!t) return;
-    setFeature(t.feature);
-    setTitle(t.title);
-    setSubject(t.subject);
-    setDetail(t.detail);
-    setDeadline(t.deadline);
-    setPersonalDeadline(t.personalDeadline);
-    setAssignee(t.assignee);
-    setDifficulty(t.difficulty);
-    setImpact(t.impact);
-    setQuadrant(t.quadrant);
-    setEstimateHours(String(t.estimateHours));
-    setStatus(t.status);
-    setIssues(t.issues);
-    setMemo(t.memo);
-    setCategory(t.category);
+    const task = tasks.find((x) => x.id === editId);
+    if (!task) return;
+    setFeature(task.feature);
+    setTitle(task.title);
+    setSubject(task.subject);
+    setDetail(task.detail);
+    setDeadline(task.deadline);
+    setPersonalDeadline(task.personalDeadline);
+    setAssignee(task.assignee);
+    setDifficulty(task.difficulty);
+    setImpact(task.impact);
+    setQuadrant(task.quadrant);
+    setEstimateHours(String(task.estimateHours));
+    setStatus(task.status);
+    setIssues(task.issues);
+    setMemo(task.memo);
+    setCategory(task.category);
   }, [hydrated, editId, tasks]);
 
   if (!hydrated) return <Skeleton className="h-96 w-full" />;
 
   const handleSubmit = () => {
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      setError(t("edit.titleRequired"));
+      return;
+    }
+    setError(null);
     upsertTask({
       id: editId ?? undefined,
       feature,
@@ -87,7 +110,7 @@ function Form() {
       category,
     });
     setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    window.setTimeout(() => setSaved(false), 2500);
     if (!editId) {
       setTitle("");
       setDetail("");
@@ -98,60 +121,71 @@ function Form() {
     <div className="space-y-6">
       <PageHeader
         screenNo={18}
-        title={editId ? "Sửa Task" : "Thêm / Sửa / Xóa Task"}
-        jp="タスク追加・編集"
-        description="Chọn mức ưu tiên, đặt hạn nộp riêng. Hạn nộp riêng luôn sớm hơn deadline chính thức 1–2 ngày."
+        title={editId ? t("edit.titleEdit") : t("edit.titleNew")}
+        description={t("edit.subtitle")}
         actions={
           <Button onClick={handleSubmit} disabled={!title.trim()}>
-            {editId ? "Lưu thay đổi" : "Thêm task"}
+            {editId ? t("edit.save") : t("edit.create")}
           </Button>
         }
       />
 
       {saved && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          Đã lưu vào bộ nhớ cục bộ.
+          {t("edit.saved")}
+        </div>
+      )}
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Thông tin cơ bản</CardTitle>
+            <CardTitle className="text-base">{t("edit.basic")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="feature">機能 / Tính năng</Label>
+              <Label htmlFor="feature">{t("edit.feature")}</Label>
               <Input id="feature" value={feature} onChange={(e) => setFeature(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="title">タスク / Tên nhiệm vụ *</Label>
+              <Label htmlFor="title">
+                {t("edit.title")} *
+              </Label>
               <Input
                 id="title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ví dụ: Viết báo cáo phân tích dữ liệu"
+                placeholder={t("edit.title")}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="subject">Môn học / Nhóm</Label>
+              <Label htmlFor="subject">{t("edit.subject")}</Label>
               <Input id="subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="detail">詳細 / Mô tả</Label>
-              <Textarea id="detail" rows={3} value={detail} onChange={(e) => setDetail(e.target.value)} />
+              <Label htmlFor="detail">{t("edit.detail")}</Label>
+              <Textarea
+                id="detail"
+                rows={3}
+                value={detail}
+                onChange={(e) => setDetail(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="assignee">担当者 / Người phụ trách</Label>
+              <Label htmlFor="assignee">{t("edit.assignee")}</Label>
               <Select
                 value={assignee || "none"}
                 onValueChange={(v) => setAssignee(v === "none" ? "" : (v ?? ""))}
               >
                 <SelectTrigger id="assignee" className="w-full">
-                  <SelectValue placeholder="Chưa gán" />
+                  <SelectValue placeholder={t("edit.assigneeNone")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Chưa gán</SelectItem>
+                  <SelectItem value="none">{t("edit.assigneeNone")}</SelectItem>
                   {members.map((m) => (
                     <SelectItem key={m.id} value={m.name}>
                       {m.name}
@@ -165,12 +199,12 @@ function Form() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Hạn & Ưu tiên</CardTitle>
+            <CardTitle className="text-base">{t("edit.deadlinePriority")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="deadline">開発期限 / Deadline</Label>
+                <Label htmlFor="deadline">{t("edit.deadline")}</Label>
                 <Input
                   id="deadline"
                   type="date"
@@ -184,7 +218,7 @@ function Form() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="pd">Personal Deadline</Label>
+                <Label htmlFor="pd">{t("edit.personalDeadline")}</Label>
                 <Input
                   id="pd"
                   type="date"
@@ -197,14 +231,14 @@ function Form() {
                   size="xs"
                   onClick={() => setPersonalDeadline(addDays(deadline, -2))}
                 >
-                  Đặt = deadline − 2 ngày
+                  {t("edit.pdAuto")}
                 </Button>
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Độ khó</Label>
+                <Label>{t("edit.difficulty")}</Label>
                 <Select
                   value={difficulty}
                   onValueChange={(v) => {
@@ -219,14 +253,14 @@ function Form() {
                   <SelectContent>
                     {DIFFICULTIES.map((d) => (
                       <SelectItem key={d.value} value={d.value}>
-                        {d.label} ({d.jp})
+                        {t(DIFFICULTY_BY_VALUE[d.value].labelKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>Mức ảnh hưởng</Label>
+                <Label>{t("edit.impact")}</Label>
                 <Select
                   value={impact}
                   onValueChange={(v) => {
@@ -241,7 +275,7 @@ function Form() {
                   <SelectContent>
                     {IMPACTS.map((i) => (
                       <SelectItem key={i.value} value={i.value}>
-                        {i.label} ({i.jp})
+                        {t(IMPACT_BY_VALUE[i.value].labelKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -250,7 +284,7 @@ function Form() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>Góc Eisenhower</Label>
+              <Label>{t("edit.quadrant")}</Label>
               <Select value={quadrant} onValueChange={(v) => setQuadrant(v as Quadrant)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -258,7 +292,7 @@ function Form() {
                 <SelectContent>
                   {QUADRANTS.map((q) => (
                     <SelectItem key={q.value} value={q.value}>
-                      {q.title}
+                      {t(q.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -267,7 +301,7 @@ function Form() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="hours">見積もり(h)</Label>
+                <Label htmlFor="hours">{t("edit.estimate")}</Label>
                 <Input
                   id="hours"
                   type="number"
@@ -277,7 +311,7 @@ function Form() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Tiến độ</Label>
+                <Label>{t("edit.status")}</Label>
                 <Select value={status} onValueChange={(v) => setStatus(v as ProgressStatus)}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -285,7 +319,7 @@ function Form() {
                   <SelectContent>
                     {PROGRESS_STATUSES.map((s) => (
                       <SelectItem key={s.value} value={s.value}>
-                        {s.label}
+                        {t(s.labelKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -294,7 +328,7 @@ function Form() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>Phân loại</Label>
+              <Label>{t("edit.category")}</Label>
               <Select value={category} onValueChange={(v) => setCategory(v as TaskCategory)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -302,7 +336,7 @@ function Form() {
                 <SelectContent>
                   {TASK_CATEGORIES.map((c) => (
                     <SelectItem key={c.value} value={c.value}>
-                      {c.label} ({c.jp})
+                      {t(CATEGORY_BY_VALUE[c.value].labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -313,16 +347,26 @@ function Form() {
 
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-base">問題点・原因・対策 / メモ</CardTitle>
+            <CardTitle className="text-base">{t("edit.notesMemo")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="issues">Vấn đề / Nguyên nhân / Đối tác</Label>
-              <Textarea id="issues" rows={3} value={issues} onChange={(e) => setIssues(e.target.value)} />
+              <Label htmlFor="issues">{t("edit.issues")}</Label>
+              <Textarea
+                id="issues"
+                rows={3}
+                value={issues}
+                onChange={(e) => setIssues(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="memo">メモ / Ghi chú</Label>
-              <Textarea id="memo" rows={3} value={memo} onChange={(e) => setMemo(e.target.value)} />
+              <Label htmlFor="memo">{t("edit.memo")}</Label>
+              <Textarea
+                id="memo"
+                rows={3}
+                value={memo}
+                onChange={(e) => setMemo(e.target.value)}
+              />
             </div>
           </CardContent>
         </Card>

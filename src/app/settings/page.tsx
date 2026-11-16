@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Settings } from "lucide-react";
+import { Settings as SettingsIcon } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { useTrackerApi } from "@/components/tracker-provider";
 import { Badge } from "@/components/ui/badge";
@@ -10,8 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { STORAGE_KEY } from "@/lib/use-tracker";
+import { useI18n } from "@/lib/i18n";
 
 export default function SettingsPage() {
+  const { t, locale, locales, labels, setLocale } = useI18n();
   const {
     hydrated,
     profile,
@@ -32,21 +36,43 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        screenNo={12}
-        title="Cài đặt"
-        jp="設定"
-        description="Thông báo, Quiet Hours, Chế độ Cao điểm và sao lưu dữ liệu."
-      />
+      <PageHeader screenNo={12} title={t("nav.settings")} description={t("settings.subtitle")} />
 
       <div className="grid gap-6 lg:grid-cols-2">
+        {/* Ngôn ngữ */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Hồ sơ sinh viên</CardTitle>
+            <CardTitle className="text-base">{t("settings.language")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">{t("settings.languageHint")}</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {locales.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setLocale(l)}
+                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                    l === locale
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border bg-card text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {labels[l]}
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Hồ sơ */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t("settings.profile")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="name">Họ tên</Label>
+              <Label htmlFor="name">{t("profile.fullName")}</Label>
               <Input
                 id="name"
                 value={profile.fullName}
@@ -55,7 +81,7 @@ export default function SettingsPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="faculty">Ngành</Label>
+                <Label htmlFor="faculty">{t("profile.faculty")}</Label>
                 <Input
                   id="faculty"
                   value={profile.faculty}
@@ -63,7 +89,7 @@ export default function SettingsPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="year">Năm học</Label>
+                <Label htmlFor="year">{t("profile.year")}</Label>
                 <Input
                   id="year"
                   type="number"
@@ -75,7 +101,7 @@ export default function SettingsPage() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="mssv">MSSV</Label>
+              <Label htmlFor="mssv">{t("profile.studentId")}</Label>
               <Input
                 id="mssv"
                 value={profile.studentId}
@@ -85,68 +111,67 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
+        {/* Thông báo */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Thông báo</CardTitle>
+            <CardTitle className="text-base">{t("settings.notifications")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="qd">Giờ tối đa / ngày (h)</Label>
+              <Label htmlFor="qd">{t("capacity.perDay")}</Label>
               <Input
                 id="qd"
                 type="number"
+                min={0}
                 value={timeBudget.maxHoursPerDay}
                 onChange={(e) => setTimeBudget({ maxHoursPerDay: Number(e.target.value) || 0 })}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="qw">Giờ tối đa / tuần (h)</Label>
+              <Label htmlFor="qw">{t("capacity.perWeek")}</Label>
               <Input
                 id="qw"
                 type="number"
+                min={0}
                 value={timeBudget.maxHoursPerWeek}
                 onChange={(e) => setTimeBudget({ maxHoursPerWeek: Number(e.target.value) || 0 })}
               />
             </div>
             <div className="flex items-center justify-between">
-              <Label htmlFor="quiet">Quiet Hours (từ {quietHours.startHour}h)</Label>
-              <input
+              <Label htmlFor="quiet">{t("quiet.enable")}</Label>
+              <Switch
                 id="quiet"
-                type="checkbox"
                 checked={quietHours.enabled}
-                onChange={(e) => setQuietHours({ enabled: e.target.checked })}
+                onCheckedChange={(v) => setQuietHours({ enabled: v })}
               />
             </div>
             <div className="flex items-center justify-between">
-              <Label htmlFor="peak">Chế độ Cao điểm</Label>
-              <input
+              <Label htmlFor="peak">{t("peak.enable")}</Label>
+              <Switch
                 id="peak"
-                type="checkbox"
                 checked={peakMode.enabled}
-                onChange={(e) => setPeakMode({ enabled: e.target.checked })}
+                onCheckedChange={(v) => setPeakMode({ enabled: v })}
               />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        {/* Dữ liệu */}
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Settings className="h-4 w-4 text-emerald-600" />
-              Dữ liệu
+              <SettingsIcon className="h-4 w-4 text-primary" />
+              {t("settings.data")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p className="text-sm text-slate-500">
-              Toàn bộ dữ liệu lưu trong localStorage của trình duyệt. Xuất/nhập file JSON để
-              chuyển máy hoặc chia sẻ với nhóm.
-            </p>
+            <p className="text-sm text-muted-foreground">{t("settings.dataHint")}</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={exportJson}>
-                Xuất JSON
+                {t("settings.export")}
               </Button>
               <label className="inline-flex h-7 cursor-pointer items-center rounded-lg border border-border bg-background px-2.5 text-sm font-medium hover:bg-muted">
-                Nhập JSON
+                {t("settings.import")}
                 <input
                   type="file"
                   accept="application/json"
@@ -159,33 +184,36 @@ export default function SettingsPage() {
                   }}
                 />
               </label>
-              <Button variant="outline" size="sm" onClick={resetToSample}>
-                Khôi phục dữ liệu mẫu
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => resetToSample(locale)}
+              >
+                {t("settings.reset")}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                className="text-red-600"
+                className="text-destructive"
                 onClick={() => {
-                  if (confirm("Xóa toàn bộ dữ liệu?")) clearAll();
+                  if (confirm(t("settings.clearConfirm"))) clearAll();
                 }}
               >
-                Xóa tất cả
+                {t("settings.clear")}
               </Button>
             </div>
             <Badge variant="secondary" className="font-normal">
-              Khoá: mvp-progress-tracker:v2
+              {t("settings.storageKey", { key: STORAGE_KEY })}
             </Badge>
           </CardContent>
         </Card>
       </div>
 
-      <p className="text-xs text-slate-400">
-        Nếu bạn vừa mở app lần đầu, hãy vào{" "}
-        <Link href="/" className="text-emerald-700 hover:underline">
-          Trang chủ
-        </Link>{" "}
-        để xem dữ liệu mẫu.
+      <p className="text-xs text-muted-foreground">
+        {t("settings.firstRun")}{" "}
+        <Link href="/" className="text-primary hover:underline">
+          {t("nav.dashboard")}
+        </Link>
       </p>
     </div>
   );

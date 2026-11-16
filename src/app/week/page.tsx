@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { ContextLinks } from "@/components/context-links";
 import { StatCard } from "@/components/stat-card";
 import { useTrackerApi } from "@/components/tracker-provider";
 import { Badge } from "@/components/ui/badge";
@@ -11,17 +12,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   blocksForDate,
-  formatDateShort,
   weekDays,
   weekdayLabel,
   weeklyBlockedHours,
 } from "@/lib/domain";
 import type { Task } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
 const START_HOUR = 7;
 const END_HOUR = 23;
 
 export default function WeekPage() {
+  const { t, formatDate, locale } = useI18n();
   const { hydrated, visibleTasks, calendarEvents, weekStart, shiftWeek, addTimeBlock } =
     useTrackerApi();
 
@@ -29,27 +31,27 @@ export default function WeekPage() {
 
   const days = weekDays(weekStart);
   const hours = Array.from({ length: END_HOUR - START_HOUR + 1 }, (_, i) => START_HOUR + i);
-  const scheduled = visibleTasks.filter((t) => t.blocks.length > 0);
+  const scheduled = visibleTasks.filter((task) => task.blocks.length > 0);
   const blockedHours = weeklyBlockedHours(
-    visibleTasks.flatMap((t) => t.blocks),
+    visibleTasks.flatMap((task) => task.blocks),
     weekStart,
   );
+  const unscheduled = visibleTasks.length - scheduled.length;
 
   return (
     <div className="space-y-6">
       <PageHeader
         screenNo={8}
-        title="Lịch tuần — Time-blocking"
-        jp="週間スケジュール"
-        description="Bảng 7 ngày. Kéo thả task vào khung giờ để ấn định thời gian làm việc."
+        title={t("nav.week")}
+        description={t("week.subtitle")}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => shiftWeek(-1)}>
               <ChevronLeft className="h-3.5 w-3.5" />
-              Trước
+              {t("common.weekPrev")}
             </Button>
             <Button variant="outline" size="sm" onClick={() => shiftWeek(1)}>
-              Sau
+              {t("common.weekNext")}
               <ChevronRight className="h-3.5 w-3.5" />
             </Button>
           </>
@@ -58,39 +60,40 @@ export default function WeekPage() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          label="Đã time-block"
-          value={`${blockedHours}h`}
-          hint={`${scheduled.length} task đã xếp lịch`}
+          label={t("week.blocked")}
+          value={`${blockedHours}${t("common.hoursShort")}`}
+          hint={t("week.blockedHint", { n: scheduled.length })}
           icon={<CalendarDays className="h-4 w-4" />}
         />
         <StatCard
-          label="Sự kiện lịch"
+          label={t("week.events")}
           value={calendarEvents.length}
-          hint="Lấy từ Google Calendar (mô phỏng)"
+          hint={t("week.eventsHint")}
         />
         <StatCard
-          label="Task chưa xếp lịch"
-          value={visibleTasks.length - scheduled.length}
-          hint="Cần gán khung giờ"
-          tone={visibleTasks.length - scheduled.length > 0 ? "warn" : "good"}
+          label={t("week.unscheduled")}
+          value={unscheduled}
+          hint={t("week.unscheduledHint")}
+          tone={unscheduled > 0 ? "warn" : "good"}
         />
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[900px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50">
-              <th className="w-14 border-r border-slate-200 px-2 py-2 text-xs font-medium text-slate-500">
-                Giờ
+            <tr className="border-b border-border bg-muted/50">
+              {/* Cột mốc giờ cố định bên trái — không mất khi cuộn ngang trên mobile. */}
+              <th className="sticky left-0 z-10 w-14 border-r border-border bg-muted px-2 py-2 text-xs font-medium text-muted-foreground">
+                {t("week.hour")}
               </th>
               {days.map((d) => (
                 <th
                   key={d}
-                  className="border-r border-slate-200 px-2 py-2 text-xs font-medium text-slate-600 last:border-r-0"
+                  className="border-r border-border px-2 py-2 text-xs font-medium text-foreground last:border-r-0"
                 >
-                  <span className="block">{weekdayLabel(d)}</span>
-                  <span className="block text-[11px] font-normal text-slate-400">
-                    {formatDateShort(d)}
+                  <span className="block">{weekdayLabel(d, locale)}</span>
+                  <span className="block text-[11px] font-normal text-muted-foreground">
+                    {formatDate(d)}
                   </span>
                 </th>
               ))}
@@ -98,35 +101,41 @@ export default function WeekPage() {
           </thead>
           <tbody>
             {hours.map((h) => (
-              <tr key={h} className="border-b border-slate-100 last:border-b-0">
-                <td className="border-r border-slate-200 px-2 py-1 text-right text-[11px] tabular-nums text-slate-400">
+              <tr key={h} className="border-b border-border/60 last:border-b-0">
+                <td className="sticky left-0 z-10 border-r border-border bg-card px-2 py-1 text-right text-[11px] tabular-nums text-muted-foreground">
                   {h}:00
                 </td>
                 {days.map((d) => {
-                  const evs = calendarEvents.filter((e) => e.date === d && h >= e.startHour && h < e.startHour + e.durationHours);
-                  const blocks = visibleTasks.flatMap((t) =>
-                    blocksForDate(t.blocks, d)
+                  const evs = calendarEvents.filter(
+                    (e) =>
+                      e.date === d && h >= e.startHour && h < e.startHour + e.durationHours,
+                  );
+                  const blocks = visibleTasks.flatMap((task) =>
+                    blocksForDate(task.blocks, d)
                       .filter((b) => h >= b.startHour && h < b.startHour + b.durationHours)
-                      .map((b) => ({ t, b })),
+                      .map((b) => ({ task, b })),
                   );
                   return (
-                    <td key={d} className="h-9 border-r border-slate-100 px-1 py-0.5 align-top last:border-r-0">
+                    <td
+                      key={d}
+                      className="h-9 border-r border-border/60 px-1 py-0.5 align-top last:border-r-0"
+                    >
                       <div className="flex flex-col gap-0.5">
                         {evs.map((e) => (
                           <div
                             key={e.id}
-                            className="truncate rounded bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-700"
+                            className="truncate rounded bg-muted px-1.5 py-0.5 text-[10px] text-foreground"
                           >
                             {e.title}
                           </div>
                         ))}
-                        {blocks.map(({ t, b }) => (
+                        {blocks.map(({ task, b }) => (
                           <Link
                             key={b.id}
-                            href={`/tasks/detail`}
-                            className="truncate rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] text-emerald-800 hover:bg-emerald-200"
+                            href={`/tasks/detail?id=${task.id}`}
+                            className="truncate rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary hover:bg-primary/20"
                           >
-                            {t.title}
+                            {task.title}
                           </Link>
                         ))}
                       </div>
@@ -142,29 +151,36 @@ export default function WeekPage() {
       {/* Gán nhanh khung giờ */}
       <Card>
         <CardContent className="pt-4">
-          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-slate-400">
-            Gán khung giờ nhanh
+          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t("week.quickAssign")}
           </p>
           <div className="space-y-2">
             {visibleTasks
-              .filter((t) => t.status !== "done")
+              .filter((task) => task.status !== "done")
               .slice(0, 6)
-              .map((t: Task) => (
+              .map((task: Task) => (
                 <div
-                  key={t.id}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 px-3 py-2"
+                  key={task.id}
+                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2"
                 >
-                  <span className="min-w-40 flex-1 truncate text-sm text-slate-700">{t.title}</span>
+                  <span className="min-w-40 flex-1 truncate text-sm text-foreground">
+                    {task.title}
+                  </span>
                   <select
-                    className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs"
+                    aria-label={t("week.quickAssign")}
+                    className="rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground"
                     value={days[0]}
                     onChange={(e) =>
-                      addTimeBlock(t.id, { date: e.target.value, startHour: 9, durationHours: 2 })
+                      addTimeBlock(task.id, {
+                        date: e.target.value,
+                        startHour: 9,
+                        durationHours: 2,
+                      })
                     }
                   >
                     {days.map((d) => (
                       <option key={d} value={d}>
-                        {weekdayLabel(d)} {formatDateShort(d)}
+                        {weekdayLabel(d, locale)} {formatDate(d)}
                       </option>
                     ))}
                   </select>
@@ -172,14 +188,14 @@ export default function WeekPage() {
                     size="xs"
                     variant="outline"
                     onClick={() =>
-                      addTimeBlock(t.id, { date: days[0], startHour: 9, durationHours: 2 })
+                      addTimeBlock(task.id, { date: days[0], startHour: 9, durationHours: 2 })
                     }
                   >
                     + 9:00 (2h)
                   </Button>
-                  {t.blocks.length > 0 && (
+                  {task.blocks.length > 0 && (
                     <Badge variant="secondary" className="font-normal">
-                      {t.blocks.length} khung giờ
+                      {task.blocks.length} {t("week.blocked")}
                     </Badge>
                   )}
                 </div>
@@ -187,6 +203,8 @@ export default function WeekPage() {
           </div>
         </CardContent>
       </Card>
+
+      <ContextLinks route="/week" />
     </div>
   );
 }

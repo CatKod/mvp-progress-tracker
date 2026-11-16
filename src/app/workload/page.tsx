@@ -8,9 +8,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useI18n } from "@/lib/i18n";
 
 export default function WorkloadPage() {
+  const { t } = useI18n();
   const { hydrated, workload, overall } = useTrackerApi();
 
   if (!hydrated) return <Skeleton className="h-96 w-full" />;
@@ -19,16 +28,22 @@ export default function WorkloadPage() {
     <div className="space-y-6">
       <PageHeader
         screenNo={16}
-        title="Bảng khối lượng nhóm"
-        jp="作業負荷ダッシュボード"
-        description="Workload Dashboard từng thành viên — theo dõi 稼働率 (tổng ước tính / giờ rản)."
+        title={t("nav.workload")}
+        description={t("workload.subtitle")}
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Thành viên" value={workload.length} icon={<Users className="h-4 w-4" />} />
-        <StatCard label="Tổng giờ rản" value={`${overall.capacityTotal}h`} />
         <StatCard
-          label="Công suất chung"
+          label={t("workload.members")}
+          value={workload.length}
+          icon={<Users className="h-4 w-4" />}
+        />
+        <StatCard
+          label={t("workload.totalCapacity")}
+          value={`${overall.capacityTotal}${t("common.hoursShort")}`}
+        />
+        <StatCard
+          label={t("workload.utilization")}
           value={`${Math.round(overall.utilization * 100)}%`}
           tone={overall.utilization > 1 ? "bad" : overall.utilization > 0.85 ? "warn" : "good"}
         />
@@ -36,17 +51,17 @@ export default function WorkloadPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Chi tiết</CardTitle>
+          <CardTitle className="text-base">{t("workload.detail")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Thành viên</TableHead>
-                <TableHead>Task</TableHead>
-                <TableHead>Ước tính / Giờ rản</TableHead>
-                <TableHead>稼働率</TableHead>
-                <TableHead>Tiến độ</TableHead>
+                <TableHead>{t("workload.colMember")}</TableHead>
+                <TableHead>{t("workload.colTasks")}</TableHead>
+                <TableHead>{t("workload.colRatio")}</TableHead>
+                <TableHead>{t("workload.colUtilization")}</TableHead>
+                <TableHead>{t("workload.colProgress")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

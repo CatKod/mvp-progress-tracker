@@ -1,6 +1,7 @@
 import type {
   ConflictAlert,
   Member,
+  Opportunity,
   PriorityScore,
   Task,
   TimeBlock,
@@ -8,6 +9,7 @@ import type {
   WorkloadRow,
 } from "./types";
 import { PEAK_MODE_HIDDEN_CATEGORIES } from "./types";
+import type { Locale } from "./i18n/types";
 
 // -------------------------------------------------------------- time ------
 
@@ -58,11 +60,18 @@ export function formatDateShort(iso: string): string {
   return d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
 }
 
-export const WEEKDAY_LABELS_VI = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+/** Nhãn ngày trong tuần theo ngôn ngữ. */
+const WEEKDAY_LABELS: Record<Locale, string[]> = {
+  vi: ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
+  ja: ["月", "火", "水", "木", "金", "土", "日"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+};
 
-export function weekdayLabel(iso: string): string {
+export const WEEKDAY_LABELS_VI = WEEKDAY_LABELS.vi;
+
+export function weekdayLabel(iso: string, locale: Locale = "vi"): string {
   const idx = (fromISODate(iso).getDay() + 6) % 7;
-  return WEEKDAY_LABELS_VI[idx];
+  return WEEKDAY_LABELS[locale][idx];
 }
 
 export function daysUntil(iso: string, from: Date = new Date()): number {
@@ -150,20 +159,32 @@ export function computePriority(tasks: Task[]): PriorityScore[] {
       const impactScore = task.impact === "high" ? 25 : task.impact === "medium" ? 15 : 8;
       const blockedPenalty = task.status === "blocked" ? -10 : 0;
       const score = deadlineScore + difficultyScore + impactScore + blockedPenalty;
-      const reason =
-        d <= 0
-          ? "Trễ hạn — cần xử lý ngay"
-          : d <= 2
-            ? `Còn ${d} ngày, ảnh hưởng ${task.impact === "high" ? "cao" : "trung bình"}`
-            : `Còn ${d} ngày, độ khó ${task.difficulty}`;
-      return { task, score, reason };
+      return { task, score, deadlineDays: d };
     });
-  return scored.sort((a, b) => b.score - a.score);
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .map(({ task, score, deadlineDays }) => ({
+      task,
+      score,
+      reason: priorityReason(deadlineDays, task),
+    }));
+}
+
+/** Lý do ưu tiên — dùng chuỗi đã dịch, không phụ thuộc locale runtime. */
+function priorityReason(days: number, task: Task): string {
+  if (days < 0) return "overdue";
+  if (days === 0) return "dueToday";
+  const impact = task.impact === "high" ? "high" : task.impact === "medium" ? "medium" : "low";
+  const difficulty = task.difficulty === "hard" ? "hard" : task.difficulty === "medium" ? "medium" : "easy";
+  return `soon:${days}:${impact}:${difficulty}`;
 }
 
 // --------------------------------------------------------- conflicts ------
 
-/** Màn 19 — cảnh báo task trùng ngày nộp hoặc sát giờ. */
+/**
+ * Màn 19 — cảnh báo task trùng ngày nộp hoặc sát giờ.
+ * Trả về dữ liệu thô; thông điệp được dịch ở tầng UI.
+ */
 export function detectConflicts(tasks: Task[], closeDays = 2): ConflictAlert[] {
   const active = tasks.filter((t) => t.status !== "done" && t.deadline);
   const byDate = new Map<string, Task[]>();
@@ -182,10 +203,6 @@ export function detectConflicts(tasks: Task[], closeDays = 2): ConflictAlert[] {
         date,
         totalHours: group.reduce((s, t) => s + t.estimateHours, 0),
         kind: "same_day",
-        message: `${group.length} task cùng nộp ngày ${formatDateVi(date)} — tổng ${group.reduce(
-          (s, t) => s + t.estimateHours,
-          0,
-        )}h.`,
       });
     }
   }
@@ -203,7 +220,7 @@ export function detectConflicts(tasks: Task[], closeDays = 2): ConflictAlert[] {
         date: b.deadline,
         totalHours: a.estimateHours + b.estimateHours,
         kind: "too_close",
-        message: `"${a.title}" và "${b.title}" cách nhau ${gap} ngày (tổng ${a.estimateHours + b.estimateHours}h).`,
+        gapDays: gap,
       });
     }
   }
@@ -257,7 +274,10 @@ export function budgetStatus(
 // ----------------------------------------------------- notifications ------
 
 /** Màn 20 — sinh thông báo nhắc theo Personal Deadline. */
-export function generateReminders(tasks: Task[], withinDays = 3): { taskId: string; title: string; body: string }[] {
+export function generateReminders(
+  tasks: Task[],
+  withinDays = 3,
+): { taskId: string; title: string; body: string }[] {
   return tasks
     .filter((t) => t.status !== "done")
     .map((t) => ({ task: t, d: daysUntil(effectiveDeadline(t)) }))
@@ -265,36 +285,39 @@ export function generateReminders(tasks: Task[], withinDays = 3): { taskId: stri
     .sort((a, b) => a.d - b.d)
     .map(({ task, d }) => ({
       taskId: task.id,
-      title: d < 0 ? "Task trễ hạn" : d === 0 ? "Task hết hạn hôm nay" : `Còn ${d} ngày`,
+      title: d < 0 ? "overdue" : d === 0 ? "dueToday" : `inDays:${d}`,
       body:
         d < 0
-          ? `"${task.title}" đã trễ hạn ${Math.abs(d)} ngày.`
-          : `"${task.title}" — hạn nộp ${formatDateVi(effectiveDeadline(task))}.`,
+          ? `bodyOverdue:${task.title}:${Math.abs(d)}`
+          : `bodyDue:${task.title}:${effectiveDeadline(task)}`,
     }));
 }
 
-// ------------------------------------------------- extension template -----
+// ------------------------------------------------------ quiet hours -------
 
-export function buildExtensionTemplate(
-  task: Task,
-  requestedDays: number,
-  template: "vi" | "en" | "ja",
-): { subject: string; body: string } {
-  const newDeadline = addDays(task.deadline, requestedDays);
-  if (template === "en") {
-    return {
-      subject: `Extension request: ${task.title}`,
-      body: `Dear [Teacher],\n\nI would like to request an extension of ${requestedDays} day(s) for the assignment "${task.title}".\nThe current deadline is ${task.deadline}, and I would like to submit it by ${newDeadline}.\n\nI apologize for the inconvenience and thank you for your understanding.\n\nBest regards,\n[Your name]`,
-    };
-  }
-  if (template === "ja") {
-    return {
-      subject: `延長のお願い：${task.title}`,
-      body: `[先生]\n\n課題「${task.title}」について、${requestedDays}日間の延長をお願いしたく存じます。\n現在の締切日は ${task.deadline} ですが、${newDeadline} まで提出させていただきたい存じます。\nご迷惑をおかけし申し訳ございませんが、何卒よろしくお願い申し上げます。\n\n敬具\n[お名前]`,
-    };
-  }
-  return {
-    subject: `Đề nghị gia hạn: ${task.title}`,
-    body: `Kính gửi [Giảng viên],\n\nEm xin phép được gia hạn ${requestedDays} ngày cho nhiệm vụ "${task.title}".\nHạn nộp hiện tại là ${task.deadline}, em xin được nộp trước ngày ${newDeadline}.\n\nEm xin lỗi về sự bất tiện này và xin cảm ơn thầy/cô đã thấu hiểu.\n\nTrân trọng,\n[Ten của em]`,
-  };
+/** Màn 17 — kiểm tra một giờ có nằm trong khung giờ im lặng không. */
+export function isWithinQuietHours(quiet: TrackerState["quietHours"], hour: number): boolean {
+  if (!quiet.enabled) return false;
+  const { startHour, endHour } = quiet;
+  // Khung giờ có thể vượt qua nửa đêm (ví dụ 22 → 7).
+  if (startHour === endHour) return false;
+  if (startHour < endHour) return hour >= startHour && hour < endHour;
+  return hour >= startHour || hour < endHour;
 }
+
+// ------------------------------------------------------ opportunities -----
+
+/** Màn 11 — lọc cơ hội theo loại. */
+export function filterOpportunities(
+  opportunities: Opportunity[],
+  kind: OpportunityKindFilter,
+  savedOnly: boolean,
+): Opportunity[] {
+  return opportunities.filter((o) => {
+    if (savedOnly && !o.saved) return false;
+    if (kind === "all") return true;
+    return o.kind === kind;
+  });
+}
+
+export type OpportunityKindFilter = "all" | Opportunity["kind"];

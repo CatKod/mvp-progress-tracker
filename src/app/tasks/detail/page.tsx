@@ -1,42 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Clock3, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { ContextLinks } from "@/components/context-links";
 import { StatusBadge } from "@/components/status-badge";
 import { useTrackerApi } from "@/components/tracker-provider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { DIFFICULTIES, IMPACTS, PROGRESS_STATUSES, QUADRANT_BY_VALUE } from "@/lib/types";
-import { daysUntil, effectiveDeadline, formatDateVi, isOverdue } from "@/lib/domain";
+import {
+  DIFFICULTIES,
+  DIFFICULTY_BY_VALUE,
+  IMPACTS,
+  IMPACT_BY_VALUE,
+  PROGRESS_STATUSES,
+  QUADRANT_BY_VALUE,
+} from "@/lib/types";
+import { daysUntil, effectiveDeadline, isOverdue } from "@/lib/domain";
+import { useI18n } from "@/lib/i18n";
 
-export default function TaskDetailPage() {
-  const {
-    hydrated,
-    tasks,
-    setTaskStatus,
-    setTaskQuadrant,
-    upsertTask,
-    removeTask,
-  } = useTrackerApi();
+function Detail() {
+  const { t, formatDate } = useI18n();
+  const searchParams = useSearchParams();
+  const queryId = searchParams.get("id");
+  const { hydrated, tasks, setTaskStatus, setTaskQuadrant, upsertTask, removeTask } =
+    useTrackerApi();
   const [selectedId, setSelectedId] = useState<string>("");
+
+  // Đồng bộ `?id=` với task đang chọn.
+  useEffect(() => {
+    if (queryId) setSelectedId(queryId);
+  }, [queryId]);
 
   if (!hydrated) return <Skeleton className="h-96 w-full" />;
 
-  const task = tasks.find((t) => t.id === selectedId) ?? tasks[0];
+  const task = tasks.find((x) => x.id === selectedId) ?? tasks.find((x) => x.id === queryId) ?? tasks[0];
 
   if (!task) {
     return (
       <Card>
         <CardContent className="py-12 text-center">
-          <p className="text-sm text-slate-500">Chưa có task nào.</p>
-          <Link href="/" className="mt-2 inline-block text-sm text-emerald-700 hover:underline">
-            Về Trang chủ
+          <p className="text-sm text-muted-foreground">{t("detail.empty")}</p>
+          <Link href="/" className="mt-2 inline-block text-sm text-primary hover:underline">
+            {t("detail.backHome")}
           </Link>
         </CardContent>
       </Card>
@@ -48,26 +58,25 @@ export default function TaskDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Link href="/" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
+      <Link href="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-3.5 w-3.5" />
-        Quay lại
+        {t("common.back")}
       </Link>
 
       <PageHeader
         screenNo={13}
         title={task.title}
-        jp="タスク詳細"
         description={task.detail}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => removeTask(task.id)}>
-              Xóa task
+              {t("common.delete")}
             </Button>
             <Link
               href={`/tasks/new?edit=${task.id}`}
               className="inline-flex h-7 items-center rounded-lg bg-primary px-2.5 text-sm font-medium text-primary-foreground"
             >
-              Sửa
+              {t("common.edit")}
             </Link>
           </>
         }
@@ -75,18 +84,18 @@ export default function TaskDetailPage() {
 
       {/* Chọn task */}
       <div className="flex flex-wrap gap-2">
-        {tasks.map((t) => (
+        {tasks.map((x) => (
           <button
-            key={t.id}
+            key={x.id}
             type="button"
-            onClick={() => setSelectedId(t.id)}
+            onClick={() => setSelectedId(x.id)}
             className={`max-w-56 truncate rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
-              t.id === task.id
-                ? "border-emerald-500 bg-emerald-50 font-medium text-emerald-800"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              x.id === task.id
+                ? "border-primary bg-primary/10 font-medium text-primary"
+                : "border-border bg-card text-muted-foreground hover:bg-muted"
             }`}
           >
-            {t.title}
+            {x.title}
           </button>
         ))}
       </div>
@@ -95,55 +104,63 @@ export default function TaskDetailPage() {
         <div className="space-y-6 lg:col-span-2">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Thông tin</CardTitle>
+              <CardTitle className="text-base">{t("detail.info")}</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Field label="機能 / Tính năng" value={task.feature} />
-              <Field label="Môn học / Nhóm" value={task.subject || "—"} />
+              <Field label={t("detail.feature")} value={task.feature} />
+              <Field label={t("detail.subject")} value={task.subject || "—"} />
               <Field
-                label="開発期限 / Hạn chính thức"
+                label={t("detail.deadline")}
                 value={
-                  <span className={isOverdue(task) ? "font-medium text-red-600" : ""}>
-                    {formatDateVi(task.deadline)}
+                  <span className={isOverdue(task) ? "font-medium text-destructive" : ""}>
+                    {formatDate(task.deadline)}
                   </span>
                 }
-                hint={d >= 0 ? `Còn ${d} ngày` : `Trễ ${Math.abs(d)} ngày`}
+                hint={
+                  d >= 0
+                    ? t("detail.daysLeft", { n: d })
+                    : t("detail.daysOverdue", { n: Math.abs(d) })
+                }
               />
               <Field
-                label="Hạn nộp riêng (Personal Deadline)"
-                value={task.personalDeadline ? formatDateVi(task.personalDeadline) : "Chưa đặt"}
+                label={t("detail.personalDeadline")}
+                value={
+                  task.personalDeadline ? formatDate(task.personalDeadline) : t("detail.personalDeadlineUnset")
+                }
               />
-              <Field label="担当者 / Người phụ trách" value={task.assignee || "—"} />
-              <Field label="見積もり(h)" value={`${task.estimateHours}h`} />
+              <Field label={t("detail.assignee")} value={task.assignee || "—"} />
+              <Field label={t("detail.estimate")} value={`${task.estimateHours}h`} />
+              <Field label={t("detail.difficulty")} value={t(DIFFICULTY_BY_VALUE[task.difficulty].labelKey)} />
+              <Field label={t("detail.impact")} value={t(IMPACT_BY_VALUE[task.impact].labelKey)} />
               <Field
-                label="Độ khó"
-                value={DIFFICULTIES.find((x) => x.value === task.difficulty)?.label ?? "—"}
+                label={t("detail.quadrant")}
+                value={t(quadrant.labelKey)}
+                hint={t(quadrant.hintKey)}
               />
-              <Field
-                label="Mức ảnh hưởng"
-                value={IMPACTS.find((x) => x.value === task.impact)?.label ?? "—"}
-              />
-              <Field label="Góc Eisenhower" value={quadrant.title} hint={quadrant.jp} />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">問題点・原因・対策</CardTitle>
+              <CardTitle className="text-base">{t("edit.notesMemo")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <Textarea
                 key={`issues-${task.id}`}
+                aria-label={t("detail.notes")}
                 defaultValue={task.issues}
-                placeholder="Vấn đề / Nguyên nhân / Đối tác…"
+                placeholder={t("detail.notesPlaceholder")}
                 rows={3}
                 onBlur={(e) => upsertTask({ ...task, issues: e.target.value })}
               />
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">メモ</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {t("detail.memo")}
+              </p>
               <Textarea
                 key={`memo-${task.id}`}
+                aria-label={t("detail.memo")}
                 defaultValue={task.memo}
-                placeholder="Ghi chú…"
+                placeholder={t("detail.memoPlaceholder")}
                 rows={2}
                 onBlur={(e) => upsertTask({ ...task, memo: e.target.value })}
               />
@@ -154,7 +171,7 @@ export default function TaskDetailPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">進捗状況 / Tình trạng</CardTitle>
+              <CardTitle className="text-base">{t("detail.status")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {PROGRESS_STATUSES.map((s) => (
@@ -164,12 +181,12 @@ export default function TaskDetailPage() {
                   onClick={() => setTaskStatus(task.id, s.value)}
                   className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors ${
                     task.status === s.value
-                      ? "border-emerald-500 bg-emerald-50 font-medium text-emerald-800"
-                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      ? "border-primary bg-primary/10 font-medium text-primary"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted"
                   }`}
                 >
-                  <span>{s.label}</span>
-                  <span className="text-xs text-slate-400">{s.jp}</span>
+                  <span>{t(s.labelKey)}</span>
+                  <StatusBadge status={s.value} />
                 </button>
               ))}
             </CardContent>
@@ -177,7 +194,7 @@ export default function TaskDetailPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Góc Eisenhower</CardTitle>
+              <CardTitle className="text-base">{t("detail.quadrant")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {Object.values(QUADRANT_BY_VALUE).map((q) => (
@@ -187,12 +204,12 @@ export default function TaskDetailPage() {
                   onClick={() => setTaskQuadrant(task.id, q.value)}
                   className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
                     task.quadrant === q.value
-                      ? "border-emerald-500 bg-emerald-50 font-medium text-emerald-800"
-                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      ? "border-primary bg-primary/10 font-medium text-primary"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted"
                   }`}
                 >
-                  <span>{q.title}</span>
-                  <span className="text-xs text-slate-400">{q.jp}</span>
+                  <span>{t(q.labelKey)}</span>
+                  <span className="text-xs text-muted-foreground">{t(q.hintKey)}</span>
                 </button>
               ))}
             </CardContent>
@@ -200,26 +217,23 @@ export default function TaskDetailPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Khung giờ đã xếp</CardTitle>
+              <CardTitle className="text-base">{t("detail.blocks")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-1.5">
               {task.blocks.length === 0 && (
-                <p className="text-sm text-slate-500">Chưa xếp khung giờ nào.</p>
+                <p className="text-sm text-muted-foreground">{t("detail.blocksEmpty")}</p>
               )}
               {task.blocks.map((b) => (
                 <div
                   key={b.id}
-                  className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
+                  className="flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs text-foreground"
                 >
-                  <Clock3 className="h-3 w-3 text-slate-400" />
-                  {formatDateVi(b.date)} ・ {b.startHour}:00 +{b.durationHours}h
+                  <Clock3 className="h-3 w-3 text-muted-foreground" />
+                  {formatDate(b.date)} ・ {b.startHour}:00 +{b.durationHours}h
                 </div>
               ))}
-              <Link
-                href="/week"
-                className="inline-block text-xs text-emerald-700 hover:underline"
-              >
-                Xếp lịch trong Lịch tuần →
+              <Link href="/week" className="inline-block text-xs text-primary hover:underline">
+                {t("detail.schedule")} →
               </Link>
             </CardContent>
           </Card>
@@ -233,8 +247,18 @@ export default function TaskDetailPage() {
             </Card>
           )}
         </div>
+
+        <ContextLinks route="/tasks/detail" />
       </div>
     </div>
+  );
+}
+
+export default function TaskDetailPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Detail />
+    </Suspense>
   );
 }
 
@@ -249,9 +273,9 @@ function Field({
 }) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="mt-0.5 text-sm text-slate-800">{value}</p>
-      {hint && <p className="text-xs text-slate-400">{hint}</p>}
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-sm text-foreground">{value}</p>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }

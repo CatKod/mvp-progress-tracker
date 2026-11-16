@@ -2,15 +2,23 @@
  * Domain model — Quản lý Thời gian & Task cho Sinh viên.
  *
  * Bám theo sơ đồ chuyển màn hình `screen-flow.drawio`:
+ *   - Màn 1  Splash
+ *   - Màn 2  Onboarding
+ *   - Màn 3  Đăng nhập / Đăng ký
+ *   - Màn 4  Kết nối Google Calendar
+ *   - Màn 5  Hồ sơ sinh viên
  *   - Màn 6  Trang chủ (Dashboard tuần)
  *   - Màn 7  Task Board (Ma trận Eisenhower)
  *   - Màn 8  Lịch tuần — Time-blocking
  *   - Màn 9  Đánh giá & Ưu tiên
  *   - Màn 10 Nhóm học tập
+ *   - Màn 11 Cơ hội & Hỗ trợ
+ *   - Màn 12 Cài đặt
  *   - Màn 13 Chi tiết Task
  *   - Màn 14 Ngân sách thời gian
  *   - Màn 15 Personal Deadline
  *   - Màn 16 Bảng khối lượng nhóm
+ *   - Màn 17 Khung giờ im lặng
  *   - Màn 18 Thêm / Sửa / Xóa Task
  *   - Màn 19 Cảnh báo trùng deadline
  *   - Màn 20 Trung tâm Thông báo
@@ -18,127 +26,143 @@
  *   - Màn 22 Chế độ Cao điểm
  *   - Màn 23 Gia hạn deadline
  *   - Màn 24 Bình chọn lịch họp nhóm
- *   - Màn 17 Khung giờ im lặng
+ *
+ * Lưu ý: nhãn hiển thị KHÔNG nằm ở đây. Tất cả chuỗi giao diện nằm trong
+ * `src/lib/i18n/` để đổi ngôn ngữ (vi / ja / en) được nhất quán.
  */
 
 // ---------------------------------------------------------------- enums ----
 
 export type ProgressStatus = "not_started" | "in_progress" | "blocked" | "done";
 
+/** Danh sách trạng thái — nhãn lấy từ i18n key `status.<value>`. */
 export const PROGRESS_STATUSES: {
   value: ProgressStatus;
-  label: string;
-  jp: string;
+  /** Key trong dictionary i18n. */
+  labelKey: `status.${ProgressStatus}`;
   badgeClass: string;
   /** Hệ số tiến độ khi tính % hoàn thành. */
   weight: number;
 }[] = [
   {
     value: "not_started",
-    label: "Chưa bắt đầu",
-    jp: "未着手",
+    labelKey: "status.not_started",
     badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
     weight: 0,
   },
   {
     value: "in_progress",
-    label: "Đang thực hiện",
-    jp: "進行中",
+    labelKey: "status.in_progress",
     badgeClass: "bg-blue-100 text-blue-700 border-blue-200",
     weight: 0.5,
   },
   {
     value: "blocked",
-    label: "Bị chặn",
-    jp: "ブロック",
+    labelKey: "status.blocked",
     badgeClass: "bg-red-100 text-red-700 border-red-200",
     weight: 0.5,
   },
   {
     value: "done",
-    label: "Hoàn thành",
-    jp: "完了",
+    labelKey: "status.done",
     badgeClass: "bg-emerald-100 text-emerald-700 border-emerald-200",
     weight: 1,
   },
 ];
 
-export const STATUS_BY_VALUE: Record<ProgressStatus, (typeof PROGRESS_STATUSES)[number]> =
-  Object.fromEntries(PROGRESS_STATUSES.map((s) => [s.value, s])) as never;
+export const STATUS_BY_VALUE = Object.fromEntries(
+  PROGRESS_STATUSES.map((s) => [s.value, s]),
+) as Record<ProgressStatus, (typeof PROGRESS_STATUSES)[number]>;
 
 /** Độ khó — màn 9. */
 export type Difficulty = "easy" | "medium" | "hard";
 
-export const DIFFICULTIES: { value: Difficulty; label: string; jp: string }[] = [
-  { value: "easy", label: "Dễ", jp: "簡単" },
-  { value: "medium", label: "Vừa", jp: "普通" },
-  { value: "hard", label: "Khó", jp: "難しい" },
+export const DIFFICULTIES: { value: Difficulty; labelKey: `difficulty.${Difficulty}` }[] = [
+  { value: "easy", labelKey: "difficulty.easy" },
+  { value: "medium", labelKey: "difficulty.medium" },
+  { value: "hard", labelKey: "difficulty.hard" },
 ];
+
+export const DIFFICULTY_BY_VALUE = Object.fromEntries(
+  DIFFICULTIES.map((d) => [d.value, d]),
+) as Record<Difficulty, (typeof DIFFICULTIES)[number]>;
 
 /** Mức độ ảnh hưởng — màn 9. */
 export type Impact = "high" | "medium" | "low";
 
-export const IMPACTS: { value: Impact; label: string; jp: string }[] = [
-  { value: "high", label: "Cao", jp: "高" },
-  { value: "medium", label: "Trung bình", jp: "中" },
-  { value: "low", label: "Thấp", jp: "低" },
+export const IMPACTS: { value: Impact; labelKey: `impact.${Impact}` }[] = [
+  { value: "high", labelKey: "impact.high" },
+  { value: "medium", labelKey: "impact.medium" },
+  { value: "low", labelKey: "impact.low" },
 ];
 
+export const IMPACT_BY_VALUE = Object.fromEntries(
+  IMPACTS.map((i) => [i.value, i]),
+) as Record<Impact, (typeof IMPACTS)[number]>;
+
 /** Góc ma trận Eisenhower — màn 7. */
-export type Quadrant = "important_urgent" | "important_not_urgent" | "not_important_urgent" | "not_important_not_urgent";
+export type Quadrant =
+  | "important_urgent"
+  | "important_not_urgent"
+  | "not_important_urgent"
+  | "not_important_not_urgent";
 
 export const QUADRANTS: {
   value: Quadrant;
-  title: string;
-  jp: string;
-  hint: string;
+  labelKey: `quadrant.${Quadrant}`;
+  hintKey: `quadrant.hint.${Quadrant}`;
   columnClass: string;
+  accentClass: string;
 }[] = [
   {
     value: "important_urgent",
-    title: "Quan trọng & Khẩn cấp",
-    jp: "重要・緊急",
-    hint: "Làm ngay",
-    columnClass: "border-red-300 bg-red-50/40",
+    labelKey: "quadrant.important_urgent",
+    hintKey: "quadrant.hint.important_urgent",
+    columnClass: "border-red-200 bg-red-50/50 dark:border-red-500/30 dark:bg-red-950/30",
+    accentClass: "bg-red-500",
   },
   {
     value: "important_not_urgent",
-    title: "Quan trọng & Không khẩn cấp",
-    jp: "重要・緊急でない",
-    hint: "Lên lịch để làm",
-    columnClass: "border-blue-300 bg-blue-50/40",
+    labelKey: "quadrant.important_not_urgent",
+    hintKey: "quadrant.hint.important_not_urgent",
+    columnClass: "border-blue-200 bg-blue-50/50 dark:border-blue-500/30 dark:bg-blue-950/30",
+    accentClass: "bg-blue-500",
   },
   {
     value: "not_important_urgent",
-    title: "Không quan trọng & Khẩn cấp",
-    jp: "重要でない・緊急",
-    hint: "Ẩn / đẩy lùi",
-    columnClass: "border-amber-300 bg-amber-50/40",
+    labelKey: "quadrant.not_important_urgent",
+    hintKey: "quadrant.hint.not_important_urgent",
+    columnClass: "border-amber-200 bg-amber-50/50 dark:border-amber-500/30 dark:bg-amber-950/30",
+    accentClass: "bg-amber-500",
   },
   {
     value: "not_important_not_urgent",
-    title: "Không quan trọng & Không khẩn cấp",
-    jp: "重要でない・緊急でない",
-    hint: "Bỏ qua",
-    columnClass: "border-slate-300 bg-slate-50/40",
+    labelKey: "quadrant.not_important_not_urgent",
+    hintKey: "quadrant.hint.not_important_not_urgent",
+    columnClass:
+      "border-slate-200 bg-slate-50/60 dark:border-slate-500/25 dark:bg-slate-900/40",
+    accentClass: "bg-slate-400",
   },
 ];
 
-export const QUADRANT_BY_VALUE = Object.fromEntries(QUADRANTS.map((q) => [q.value, q])) as Record<
-  Quadrant,
-  (typeof QUADRANTS)[number]
->;
+export const QUADRANT_BY_VALUE = Object.fromEntries(
+  QUADRANTS.map((q) => [q.value, q]),
+) as Record<Quadrant, (typeof QUADRANTS)[number]>;
 
 /** Phân loại nguồn việc — dùng cho Chế độ Cao điểm (màn 22). */
 export type TaskCategory = "study" | "internship" | "work" | "club" | "personal";
 
-export const TASK_CATEGORIES: { value: TaskCategory; label: string; jp: string }[] = [
-  { value: "study", label: "Học tập", jp: "学習" },
-  { value: "internship", label: "Thực tập", jp: "実習" },
-  { value: "work", label: "Làm thêm", jp: "アルバイト" },
-  { value: "club", label: "Câu lạc bộ", jp: "サークル" },
-  { value: "personal", label: "Sở thích", jp: "趣味" },
+export const TASK_CATEGORIES: { value: TaskCategory; labelKey: `category.${TaskCategory}` }[] = [
+  { value: "study", labelKey: "category.study" },
+  { value: "internship", labelKey: "category.internship" },
+  { value: "work", labelKey: "category.work" },
+  { value: "club", labelKey: "category.club" },
+  { value: "personal", labelKey: "category.personal" },
 ];
+
+export const CATEGORY_BY_VALUE = Object.fromEntries(
+  TASK_CATEGORIES.map((c) => [c.value, c]),
+) as Record<TaskCategory, (typeof TASK_CATEGORIES)[number]>;
 
 /** Loại việc bị ẩn khi bật Chế độ Cao điểm. */
 export const PEAK_MODE_HIDDEN_CATEGORIES: TaskCategory[] = ["club", "personal"];
@@ -240,7 +264,31 @@ export interface StudentProfile {
   studentId: string;
   /** Đã bật/tắt onboarding. */
   onboarded: boolean;
+  /** Đã hoàn tất màn hồ sơ (màn 5) — mở khoá các màn phía sau. */
+  profileCompleted: boolean;
 }
+
+/** Kết quả đăng nhập — màn 3 (mô phỏng, lưu cục bộ). */
+export interface AuthSession {
+  /** Đăng nhập bằng email/mật khẩu hay Google. */
+  provider: "email" | "google";
+  email: string;
+  /** Chỉ lưu email + provider, không lưu mật khẩu. */
+  createdAt: string;
+}
+
+/** Kết nối Google Calendar — màn 4 (mô phỏng). */
+export interface CalendarConnection {
+  connected: boolean;
+  /** Email tài khoản Google đã kết nối. */
+  accountEmail: string;
+  /** Thời điểm kết nối. */
+  connectedAt: string;
+  /** Loại lịch đã chọn quyền đọc. */
+  calendars: CalendarKind[];
+}
+
+export type CalendarKind = "class" | "work" | "club" | "other";
 
 /** Lịch sự kiện từ Google Calendar — màn 4 / màn 8 (dữ liệu mô phỏng). */
 export interface CalendarEvent {
@@ -249,7 +297,7 @@ export interface CalendarEvent {
   date: string;
   startHour: number;
   durationHours: number;
-  kind: "class" | "work" | "club" | "other";
+  kind: CalendarKind;
 }
 
 /** Thông báo — màn 20. */
@@ -261,6 +309,8 @@ export interface AppNotification {
   at: string;
   read: boolean;
   taskId?: string;
+  /** True nếu thông báo được sinh trong khung giờ im lặng. */
+  muted?: boolean;
 }
 
 /** Đề xuất lịch họp nhóm — màn 24. */
@@ -286,8 +336,45 @@ export interface ExtensionRequest {
   createdAt: string;
 }
 
+/** Cơ hội & Hỗ trợ — màn 11. */
+export type OpportunityKind = "scholarship" | "subsidy" | "parttime";
+
+export interface Opportunity {
+  id: string;
+  title: string;
+  organization: string;
+  kind: OpportunityKind;
+  /** Hạn ứng tuyển (ISO yyyy-mm-dd). */
+  deadline: string;
+  /** Mức hỗ trợ / thu nhập, dạng text vì đơn vị khác nhau. */
+  amount: string;
+  description: string;
+  sourceUrl: string;
+  /** Người dùng đã lưu cơ hội này chưa. */
+  saved: boolean;
+}
+
+import type { Locale } from "./i18n/types";
+
 export interface TrackerState {
   profile: StudentProfile;
+  /** Phiên đăng nhập hiện tại (màn 3) — null nghĩa là chưa đăng nhập. */
+  session: AuthSession | null;
+  /** Kết nối Google Calendar (màn 4). */
+  calendarConnection: CalendarConnection;
+  /** Người dùng đã xem qua onboarding (màn 2). */
+  onboardingSeen: boolean;
+  /**
+   * Người dùng đã xem màn "Bắt đầu" (màn 0 — dẫn dắt lần đầu) hay chưa.
+   * Nếu `false`, luồng đăng nhập sẽ dừng ở `/start` thay vì vào thẳng app.
+   */
+  startCompleted: boolean;
+  /**
+   * Ngôn ngữ của NỘI DUNG mẫu (tên task, thành viên, cơ hội, lịch).
+   * Dùng để biết nội dung nào đang là "mặc định" — khi đổi ngôn ngữ, chỉ
+   * những bản ghi còn nguyên mẫu mới được dịch lại.
+   */
+  contentLocale: Locale;
   tasks: Task[];
   members: Member[];
   timeBudget: TimeBudget;
@@ -297,6 +384,7 @@ export interface TrackerState {
   notifications: AppNotification[];
   meetingSlots: MeetingSlot[];
   extensionRequests: ExtensionRequest[];
+  opportunities: Opportunity[];
   /** Ngày bắt đầu của tuần đang xem (ISO yyyy-mm-dd, luôn là thứ 2). */
   weekStart: string;
 }
@@ -321,7 +409,8 @@ export interface ConflictAlert {
   /** Tổng giờ ước tính của các task trùng nhau. */
   totalHours: number;
   kind: "same_day" | "too_close";
-  message: string;
+  /** Với `too_close`: số ngày cách nhau giữa hai deadline. */
+  gapDays?: number;
 }
 
 export interface PriorityScore {

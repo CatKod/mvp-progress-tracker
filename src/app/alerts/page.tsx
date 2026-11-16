@@ -3,31 +3,35 @@
 import Link from "next/link";
 import { CircleAlert } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { ContextLinks } from "@/components/context-links";
 import { useTrackerApi } from "@/components/tracker-provider";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/lib/i18n";
+import { useDomainMessages } from "@/lib/i18n/messages";
 
 export default function AlertsPage() {
+  const { t, formatDate } = useI18n();
+  const { conflictMessage } = useDomainMessages();
   const { hydrated, conflicts, tasks } = useTrackerApi();
 
   if (!hydrated) return <Skeleton className="h-96 w-full" />;
 
-  const byId = (id: string) => tasks.find((t) => t.id === id);
+  const byId = (id: string) => tasks.find((task) => task.id === id);
 
   return (
     <div className="space-y-6">
       <PageHeader
         screenNo={19}
-        title="Cảnh báo trùng deadline"
-        jp="締切重複アラート"
-        description="Tự động phát hiện task trùng ngày nộp hoặc sát giờ nộp — những trường hợp gây quá tải."
+        title={t("nav.alerts")}
+        description={t("alerts.subtitle")}
       />
 
       {conflicts.length === 0 && (
         <Card>
-          <CardContent className="py-12 text-center text-sm text-slate-500">
-            Không có xung đột deadline nào.
+          <CardContent className="py-12 text-center text-sm text-muted-foreground">
+            {t("alerts.empty")}
           </CardContent>
         </Card>
       )}
@@ -49,7 +53,9 @@ export default function AlertsPage() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium text-slate-800">{c.message}</p>
+                    <p className="text-sm font-medium text-foreground">
+                      {conflictMessage(c)}
+                    </p>
                     <Badge
                       variant="outline"
                       className={
@@ -58,26 +64,29 @@ export default function AlertsPage() {
                           : "border-amber-200 bg-amber-50 text-amber-700"
                       }
                     >
-                      {c.kind === "same_day" ? "Trùng ngày" : "Sát giờ"}
+                      {c.kind === "same_day" ? t("alerts.sameDay") : t("alerts.tooClose")}
                     </Badge>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {c.taskIds.map((id) => {
-                      const t = byId(id);
-                      if (!t) return null;
+                      const task = byId(id);
+                      if (!task) return null;
                       return (
                         <Link
                           key={id}
-                          href={`/tasks/detail`}
-                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:border-emerald-300 hover:bg-emerald-50"
+                          href={`/tasks/detail?id=${id}`}
+                          className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground hover:border-primary hover:bg-primary/10"
                         >
-                          {t.title} ・ {t.estimateHours}h
+                          {task.title} ・ {task.estimateHours}h
                         </Link>
                       );
                     })}
                   </div>
-                  <p className="mt-2 text-xs text-slate-500">
-                    Tổng khối lượng: {c.totalHours}h ・ Ngày nộp: {c.date}
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {t("alerts.totalLoad", {
+                      hours: c.totalHours,
+                      date: formatDate(c.date),
+                    })}
                   </p>
                 </div>
               </div>
@@ -85,6 +94,8 @@ export default function AlertsPage() {
           </Card>
         ))}
       </div>
+
+      <ContextLinks route="/alerts" />
     </div>
   );
 }
