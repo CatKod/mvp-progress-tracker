@@ -80,8 +80,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setLocaleState(readStoredLocale());
-    setHydrated(true);
+    queueMicrotask(() => {
+      setLocaleState(readStoredLocale());
+      setHydrated(true);
+    });
   }, []);
 
   // Đồng bộ thuộc tính `lang` của <html> để screen reader đọc đúng ngôn ngữ.

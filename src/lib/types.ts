@@ -1,71 +1,63 @@
 /**
- * Domain model — Quản lý Thời gian & Task cho Sinh viên.
+ * Domain model — MVP Phase 2: Quản lý Thời gian & Deadline cho Sinh viên Việt Nhật.
  *
- * Bám theo sơ đồ chuyển màn hình `screen-flow.drawio`:
- *   - Màn 1  Splash
- *   - Màn 2  Onboarding
- *   - Màn 3  Đăng nhập / Đăng ký
- *   - Màn 4  Kết nối Google Calendar
- *   - Màn 5  Hồ sơ sinh viên
- *   - Màn 6  Trang chủ (Dashboard tuần)
- *   - Màn 7  Task Board (Ma trận Eisenhower)
- *   - Màn 8  Lịch tuần — Time-blocking
- *   - Màn 9  Đánh giá & Ưu tiên
- *   - Màn 10 Nhóm học tập
- *   - Màn 11 Cơ hội & Hỗ trợ
- *   - Màn 12 Cài đặt
- *   - Màn 13 Chi tiết Task
- *   - Màn 14 Ngân sách thời gian
- *   - Màn 15 Personal Deadline
- *   - Màn 16 Bảng khối lượng nhóm
- *   - Màn 17 Khung giờ im lặng
- *   - Màn 18 Thêm / Sửa / Xóa Task
- *   - Màn 19 Cảnh báo trùng deadline
- *   - Màn 20 Trung tâm Thông báo
- *   - Màn 21 Task của tôi / Lịch nhóm
- *   - Màn 22 Chế độ Cao điểm
- *   - Màn 23 Gia hạn deadline
- *   - Màn 24 Bình chọn lịch họp nhóm
- *
- * Lưu ý: nhãn hiển thị KHÔNG nằm ở đây. Tất cả chuỗi giao diện nằm trong
- * `src/lib/i18n/` để đổi ngôn ngữ (vi / ja / en) được nhất quán.
+ * Bám sát bản SPEC Phase 2:
+ *   - Tách bạch chế độ Cá nhân / Nhóm (workspaceMode + Task.scope)
+ *   - Chức năng 1: Tạo/Sửa/Xóa Task tinh gọn kèm 3 Template, Ma trận Eisenhower 4 góc + lọc nhanh, Bảng tổng quan tuần Responsive
+ *   - Chức năng 2: Lịch học / ca làm thêm / thực tập cố định + Cảnh báo đỏ trùng hạn & quá tải
+ *   - Chức năng 4: Personal Deadline (sớm 1–2 ngày, validate maxDate) + Nhắc việc tự động (Email / PWA / Bot)
+ *   - Chức năng 5: Time-blocking đơn giản hóa (trục giờ đêm 07:00–03:00) + Daily Capacity Bar
  */
 
+import type { Locale } from "./i18n/types";
+
 // ---------------------------------------------------------------- enums ----
+
+export type WorkspaceMode = "personal" | "group";
+
+export type ThemeMode = "light" | "dark" | "system";
+
+export type TaskTemplateId = "homework" | "lab_report" | "group_project";
+
+export type FixedScheduleKind = "class" | "parttime" | "internship";
+
+export type ReminderChannel = "email" | "telegram_bot" | "pwa_in_app";
 
 export type ProgressStatus = "not_started" | "in_progress" | "blocked" | "done";
 
 /** Danh sách trạng thái — nhãn lấy từ i18n key `status.<value>`. */
 export const PROGRESS_STATUSES: {
   value: ProgressStatus;
-  /** Key trong dictionary i18n. */
   labelKey: `status.${ProgressStatus}`;
   badgeClass: string;
-  /** Hệ số tiến độ khi tính % hoàn thành. */
   weight: number;
 }[] = [
   {
     value: "not_started",
     labelKey: "status.not_started",
-    badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
+    badgeClass:
+      "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700",
     weight: 0,
   },
   {
     value: "in_progress",
     labelKey: "status.in_progress",
-    badgeClass: "bg-blue-100 text-blue-700 border-blue-200",
+    badgeClass:
+      "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800",
     weight: 0.5,
   },
   {
     value: "blocked",
     labelKey: "status.blocked",
-    badgeClass: "bg-red-100 text-red-700 border-red-200",
+    badgeClass:
+      "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800",
     weight: 0.5,
   },
   {
     value: "done",
     labelKey: "status.done",
-    badgeClass: "bg-emerald-100 text-emerald-700 border-emerald-200",
+    badgeClass:
+      "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
     weight: 1,
   },
 ];
@@ -74,7 +66,6 @@ export const STATUS_BY_VALUE = Object.fromEntries(
   PROGRESS_STATUSES.map((s) => [s.value, s]),
 ) as Record<ProgressStatus, (typeof PROGRESS_STATUSES)[number]>;
 
-/** Độ khó — màn 9. */
 export type Difficulty = "easy" | "medium" | "hard";
 
 export const DIFFICULTIES: { value: Difficulty; labelKey: `difficulty.${Difficulty}` }[] = [
@@ -87,7 +78,6 @@ export const DIFFICULTY_BY_VALUE = Object.fromEntries(
   DIFFICULTIES.map((d) => [d.value, d]),
 ) as Record<Difficulty, (typeof DIFFICULTIES)[number]>;
 
-/** Mức độ ảnh hưởng — màn 9. */
 export type Impact = "high" | "medium" | "low";
 
 export const IMPACTS: { value: Impact; labelKey: `impact.${Impact}` }[] = [
@@ -100,7 +90,7 @@ export const IMPACT_BY_VALUE = Object.fromEntries(
   IMPACTS.map((i) => [i.value, i]),
 ) as Record<Impact, (typeof IMPACTS)[number]>;
 
-/** Góc ma trận Eisenhower — màn 7. */
+/** Góc ma trận Eisenhower — Chức năng 1. */
 export type Quadrant =
   | "important_urgent"
   | "important_not_urgent"
@@ -113,35 +103,52 @@ export const QUADRANTS: {
   hintKey: `quadrant.hint.${Quadrant}`;
   columnClass: string;
   accentClass: string;
+  badgeClass: string;
+  order: number;
 }[] = [
   {
     value: "important_urgent",
     labelKey: "quadrant.important_urgent",
     hintKey: "quadrant.hint.important_urgent",
-    columnClass: "border-red-200 bg-red-50/50 dark:border-red-500/30 dark:bg-red-950/30",
-    accentClass: "bg-red-500",
+    columnClass:
+      "border-red-200/80 bg-red-50/40 dark:border-red-500/25 dark:bg-red-950/20",
+    accentClass: "bg-red-600 dark:bg-red-500",
+    badgeClass:
+      "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/80",
+    order: 0,
   },
   {
     value: "important_not_urgent",
     labelKey: "quadrant.important_not_urgent",
     hintKey: "quadrant.hint.important_not_urgent",
-    columnClass: "border-blue-200 bg-blue-50/50 dark:border-blue-500/30 dark:bg-blue-950/30",
-    accentClass: "bg-blue-500",
+    columnClass:
+      "border-teal-200/80 bg-teal-50/40 dark:border-teal-500/25 dark:bg-teal-950/20",
+    accentClass: "bg-teal-600 dark:bg-teal-500",
+    badgeClass:
+      "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800/80",
+    order: 1,
   },
   {
     value: "not_important_urgent",
     labelKey: "quadrant.not_important_urgent",
     hintKey: "quadrant.hint.not_important_urgent",
-    columnClass: "border-amber-200 bg-amber-50/50 dark:border-amber-500/30 dark:bg-amber-950/30",
+    columnClass:
+      "border-amber-200/80 bg-amber-50/40 dark:border-amber-500/25 dark:bg-amber-950/20",
     accentClass: "bg-amber-500",
+    badgeClass:
+      "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/80",
+    order: 2,
   },
   {
     value: "not_important_not_urgent",
     labelKey: "quadrant.not_important_not_urgent",
     hintKey: "quadrant.hint.not_important_not_urgent",
     columnClass:
-      "border-slate-200 bg-slate-50/60 dark:border-slate-500/25 dark:bg-slate-900/40",
-    accentClass: "bg-slate-400",
+      "border-slate-200/80 bg-slate-50/50 dark:border-slate-700/60 dark:bg-slate-900/30",
+    accentClass: "bg-slate-400 dark:bg-slate-500",
+    badgeClass:
+      "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+    order: 3,
   },
 ];
 
@@ -149,7 +156,6 @@ export const QUADRANT_BY_VALUE = Object.fromEntries(
   QUADRANTS.map((q) => [q.value, q]),
 ) as Record<Quadrant, (typeof QUADRANTS)[number]>;
 
-/** Phân loại nguồn việc — dùng cho Chế độ Cao điểm (màn 22). */
 export type TaskCategory = "study" | "internship" | "work" | "club" | "personal";
 
 export const TASK_CATEGORIES: { value: TaskCategory; labelKey: `category.${TaskCategory}` }[] = [
@@ -164,133 +170,189 @@ export const CATEGORY_BY_VALUE = Object.fromEntries(
   TASK_CATEGORIES.map((c) => [c.value, c]),
 ) as Record<TaskCategory, (typeof TASK_CATEGORIES)[number]>;
 
-/** Loại việc bị ẩn khi bật Chế độ Cao điểm. */
 export const PEAK_MODE_HIDDEN_CATEGORIES: TaskCategory[] = ["club", "personal"];
+
+/** 3 mẫu tạo task nhanh — Chức năng 1 (Task 2). */
+export interface TaskTemplatePreset {
+  id: TaskTemplateId;
+  estimateHours: number;
+  personalOffsetDays: number;
+  difficulty: Difficulty;
+  impact: Impact;
+  quadrant: Quadrant;
+  scope: WorkspaceMode;
+  category: TaskCategory;
+}
+
+export const TASK_TEMPLATES: TaskTemplatePreset[] = [
+  {
+    id: "homework",
+    estimateHours: 2,
+    personalOffsetDays: 1,
+    difficulty: "easy",
+    impact: "medium",
+    quadrant: "important_not_urgent",
+    scope: "personal",
+    category: "study",
+  },
+  {
+    id: "lab_report",
+    estimateHours: 4,
+    personalOffsetDays: 2,
+    difficulty: "medium",
+    impact: "high",
+    quadrant: "important_urgent",
+    scope: "personal",
+    category: "study",
+  },
+  {
+    id: "group_project",
+    estimateHours: 6,
+    personalOffsetDays: 2,
+    difficulty: "hard",
+    impact: "high",
+    quadrant: "important_urgent",
+    scope: "group",
+    category: "study",
+  },
+];
 
 // ---------------------------------------------------------------- models ----
 
 export interface Task {
   id: string;
-  /** 功能 — Tính năng (nhóm chức năng của MVP). */
+  /** Phạm vi Cá nhân hoặc Nhóm — tách bạch rõ ở Phase 2. */
+  scope: WorkspaceMode;
+  /** Mẫu đã dùng (nếu tạo từ Template). */
+  templateId?: TaskTemplateId;
+  /** Nhóm tính năng / học phần. */
   feature: string;
-  /** タスク — Tên nhiệm vụ. */
+  /** Tên nhiệm vụ (bắt buộc). */
   title: string;
-  /** Môn học / nhóm — hiển thị ở màn 13. */
+  /** Môn học / Dự án. */
   subject: string;
-  /** 詳細 — Mô tả chi tiết. */
+  /** Mô tả chi tiết. */
   detail: string;
-  /** 開発期限 — Hạn chính thức (ISO yyyy-mm-dd). */
+  /** Hạn chính thức (ISO yyyy-mm-dd, bắt buộc). */
   deadline: string;
-  /** Hạn nộp riêng (màn 15), luôn sớm hơn deadline chính thức 1–2 ngày. */
+  /** Hạn nộp riêng (ISO yyyy-mm-dd, bắt buộc < deadline ít nhất 1 ngày nếu có). */
   personalDeadline: string;
-  /** 担当者 — Người phụ trách (tên thành viên nhóm). */
+  /** Người phụ trách chính. */
   assignee: string;
-  /** Độ khó (màn 9). */
   difficulty: Difficulty;
-  /** Mức độ ảnh hưởng (màn 9). */
   impact: Impact;
-  /** Góc Eisenhower (màn 7). */
   quadrant: Quadrant;
-  /** 見積もり(h) — Ước tính giờ. */
+  /** Thời gian ước tính hoàn thành (giờ, > 0). */
   estimateHours: number;
-  /** 進捗状況 — Tình trạng. */
   status: ProgressStatus;
-  /** 問題点・原因・対策 — Vấn đề / Nguyên nhân / Đối tác. */
   issues: string;
-  /** メモ — Ghi chú. */
   memo: string;
   category: TaskCategory;
-  /** Khung giờ đã time-block trong tuần (màn 8). */
+  /** Khung giờ đã time-block trên Lịch tuần (hỗ trợ startHour 7..26 cho giờ đêm). */
   blocks: TimeBlock[];
   createdAt: string;
   updatedAt: string;
 }
 
-/** Khung giờ trong lịch tuần — màn 8. */
+/** Khung giờ trong lịch tuần — hỗ trợ 07:00 → 03:00 sáng hôm sau (startHour: 7..26). */
 export interface TimeBlock {
   id: string;
   /** ISO date của ngày (yyyy-mm-dd). */
   date: string;
-  /** Giờ bắt đầu, số giờ 0–23. */
+  /** Giờ bắt đầu: 7..23 (trong ngày), 24 = 00:00, 25 = 01:00, 26 = 02:00. */
   startHour: number;
-  /** Số giờ kéo dài. */
+  /** Số giờ kéo dài (1..8). */
   durationHours: number;
 }
 
-/** 表1：工数管理表 — Thành viên + giờ rản (工数上限). */
+/** Lịch học, ca làm thêm & thực tập cố định lặp lại hàng tuần — Chức năng 2 (Task 5). */
+export interface FixedScheduleSlot {
+  id: string;
+  title: string;
+  kind: FixedScheduleKind;
+  /** 0 = Thứ 2, 1 = Thứ 3, ..., 6 = Chủ nhật. */
+  dayOfWeek: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  /** Giờ bắt đầu (6..26). */
+  startHour: number;
+  /** Giờ kết thúc (7..27, luôn > startHour). */
+  endHour: number;
+  location?: string;
+}
+
+/** Thành viên nhóm (chế độ Nhóm) + 工数上限 (giờ rảnh). */
 export interface Member {
   id: string;
   name: string;
-  /** 工数上限(h) — giờ có thể phân bổ trong kỳ. */
   capacityHours: number;
-  /** Khung giờ rảnh (màn 5 / màn 21). */
   freeSlots: TimeBlock[];
 }
 
-/** Ngân sách thời gian — màn 14. */
+/** Ngân sách thời gian — cơ sở cho Daily Capacity Bar & cảnh báo quá tải. */
 export interface TimeBudget {
-  /** Giờ tối đa học/làm trong một ngày. */
+  /** Giờ tối đa có thể học/làm bài tập trong một ngày. */
   maxHoursPerDay: number;
   /** Giờ tối đa trong một tuần. */
   maxHoursPerWeek: number;
 }
 
-/** Khung giờ im lặng — màn 17. */
+/** Cấu hình nhắc việc tự động theo Personal Deadline — Chức năng 4 (Task 8). */
+export interface ReminderDeliveryLog {
+  id: string;
+  channel: ReminderChannel;
+  recipient: string;
+  subject: string;
+  preview: string;
+  sentAt: string;
+  isTest?: boolean;
+}
+
+export interface ReminderSettings {
+  enabled: boolean;
+  channel: ReminderChannel;
+  emailAddress: string;
+  telegramHandle: string;
+  remindDaysBefore: 1 | 2;
+  dailyReminderHour: number;
+  deliveryLog: ReminderDeliveryLog[];
+}
+
+/** Legacy types kept for data compatibility on migration. */
 export interface QuietHours {
   enabled: boolean;
-  /** Giờ bắt đầu (0–23). */
   startHour: number;
-  /** Giờ kết thúc (0–23). */
   endHour: number;
 }
 
-/** Chế độ Cao điểm — màn 22. */
 export interface PeakMode {
   enabled: boolean;
-  /** Tuần bắt đầu từ (ISO date) mà các task bị đẩy lùi. */
   pushedToWeekOf: string;
 }
 
-/** Hồ sơ sinh viên — màn 5. */
 export interface StudentProfile {
   fullName: string;
-  /** Ngành học. */
   faculty: string;
-  /** Năm học (1–5). */
   year: number;
-  /** Giới tính. */
   gender: "male" | "female" | "other" | "unspecified";
-  /** MSSV. */
   studentId: string;
-  /** Đã bật/tắt onboarding. */
   onboarded: boolean;
-  /** Đã hoàn tất màn hồ sơ (màn 5) — mở khoá các màn phía sau. */
   profileCompleted: boolean;
 }
 
-/** Kết quả đăng nhập — màn 3 (mô phỏng, lưu cục bộ). */
 export interface AuthSession {
-  /** Đăng nhập bằng email/mật khẩu hay Google. */
-  provider: "email" | "google";
+  provider: "email" | "google" | "test";
   email: string;
-  /** Chỉ lưu email + provider, không lưu mật khẩu. */
   createdAt: string;
 }
 
-/** Kết nối Google Calendar — màn 4 (mô phỏng). */
 export interface CalendarConnection {
   connected: boolean;
-  /** Email tài khoản Google đã kết nối. */
   accountEmail: string;
-  /** Thời điểm kết nối. */
   connectedAt: string;
-  /** Loại lịch đã chọn quyền đọc. */
   calendars: CalendarKind[];
 }
 
 export type CalendarKind = "class" | "work" | "club" | "other";
 
-/** Lịch sự kiện từ Google Calendar — màn 4 / màn 8 (dữ liệu mô phỏng). */
 export interface CalendarEvent {
   id: string;
   title: string;
@@ -300,32 +362,26 @@ export interface CalendarEvent {
   kind: CalendarKind;
 }
 
-/** Thông báo — màn 20. */
 export interface AppNotification {
   id: string;
   title: string;
   body: string;
-  /** ISO datetime. */
   at: string;
   read: boolean;
   taskId?: string;
-  /** True nếu thông báo được sinh trong khung giờ im lặng. */
+  channel?: ReminderChannel;
   muted?: boolean;
 }
 
-/** Đề xuất lịch họp nhóm — màn 24. */
 export interface MeetingSlot {
   id: string;
   date: string;
   startHour: number;
   durationHours: number;
-  /** Thành viên bật được slot này. */
   availableMemberIds: string[];
-  /** Số phiếu đồng ý đã gửi. */
   votes: string[];
 }
 
-/** Lịch sử gia hạn — màn 23. */
 export interface ExtensionRequest {
   id: string;
   taskId: string;
@@ -336,7 +392,6 @@ export interface ExtensionRequest {
   createdAt: string;
 }
 
-/** Cơ hội & Hỗ trợ — màn 11. */
 export type OpportunityKind = "scholarship" | "subsidy" | "parttime";
 
 export interface Opportunity {
@@ -344,40 +399,33 @@ export interface Opportunity {
   title: string;
   organization: string;
   kind: OpportunityKind;
-  /** Hạn ứng tuyển (ISO yyyy-mm-dd). */
   deadline: string;
-  /** Mức hỗ trợ / thu nhập, dạng text vì đơn vị khác nhau. */
   amount: string;
   description: string;
   sourceUrl: string;
-  /** Người dùng đã lưu cơ hội này chưa. */
   saved: boolean;
 }
 
-import type { Locale } from "./i18n/types";
-
 export interface TrackerState {
   profile: StudentProfile;
-  /** Phiên đăng nhập hiện tại (màn 3) — null nghĩa là chưa đăng nhập. */
   session: AuthSession | null;
-  /** Kết nối Google Calendar (màn 4). */
   calendarConnection: CalendarConnection;
-  /** Người dùng đã xem qua onboarding (màn 2). */
   onboardingSeen: boolean;
-  /**
-   * Người dùng đã xem màn "Bắt đầu" (màn 0 — dẫn dắt lần đầu) hay chưa.
-   * Nếu `false`, luồng đăng nhập sẽ dừng ở `/start` thay vì vào thẳng app.
-   */
   startCompleted: boolean;
-  /**
-   * Ngôn ngữ của NỘI DUNG mẫu (tên task, thành viên, cơ hội, lịch).
-   * Dùng để biết nội dung nào đang là "mặc định" — khi đổi ngôn ngữ, chỉ
-   * những bản ghi còn nguyên mẫu mới được dịch lại.
-   */
   contentLocale: Locale;
+  /** Chế độ làm việc: tách bạch Cá nhân và Nhóm ngay từ đầu (Phase 2). */
+  workspaceMode: WorkspaceMode;
+  /** Giao diện sáng / tối / theo hệ thống. */
+  theme: ThemeMode;
+  /** Đánh dấu có phải tài khoản test demo sẵn dữ liệu không. */
+  isTestAccount: boolean;
   tasks: Task[];
+  /** Lịch học, thực tập & làm thêm cố định hàng tuần. */
+  fixedSchedule: FixedScheduleSlot[];
   members: Member[];
   timeBudget: TimeBudget;
+  /** Cấu hình thông báo tự động (Email / Bot / PWA tránh giới hạn iOS). */
+  reminderSettings: ReminderSettings;
   quietHours: QuietHours;
   peakMode: PeakMode;
   calendarEvents: CalendarEvent[];
@@ -385,7 +433,6 @@ export interface TrackerState {
   meetingSlots: MeetingSlot[];
   extensionRequests: ExtensionRequest[];
   opportunities: Opportunity[];
-  /** Ngày bắt đầu của tuần đang xem (ISO yyyy-mm-dd, luôn là thứ 2). */
   weekStart: string;
 }
 
@@ -396,26 +443,62 @@ export interface WorkloadRow {
   tasks: Task[];
   estimateTotal: number;
   capacityHours: number;
-  /** 稼働率 — tổng ước tính / giờ rản. */
   utilization: number;
-  /** Tiến độ trung bình của các task của thành viên (0–1). */
   progress: number;
 }
+
+export type ConflictKind = "same_day" | "too_close" | "daily_overload" | "fixed_overlap";
 
 export interface ConflictAlert {
   id: string;
   taskIds: string[];
   date: string;
-  /** Tổng giờ ước tính của các task trùng nhau. */
   totalHours: number;
-  kind: "same_day" | "too_close";
-  /** Với `too_close`: số ngày cách nhau giữa hai deadline. */
+  kind: ConflictKind;
   gapDays?: number;
+  /** Với `daily_overload`: quỹ giờ rảnh ngày hiện tại. */
+  capacityHours?: number;
+  /** Với `fixed_overlap`: tên ca cố định bị đè lên. */
+  fixedTitle?: string;
+  /** Với `fixed_overlap`: khung giờ bị trùng. */
+  overlapRange?: string;
 }
 
 export interface PriorityScore {
   task: Task;
   score: number;
-  /** Giải thích ngắn vì sao task này được ưu tiên. */
   reason: string;
 }
+
+export interface DailyBlockOverlap {
+  taskId: string;
+  taskTitle: string;
+  blockId: string;
+  fixedSlotId: string;
+  fixedTitle: string;
+  startHour: number;
+  endHour: number;
+}
+
+export interface DailyCapacitySummary {
+  date: string;
+  dayOfWeek: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  /** Tổng giờ của các ca học / làm thêm cố định trong ngày. */
+  fixedHours: number;
+  /** Quỹ giờ học/làm task thực tế còn lại trong ngày (trừ bớt tác động lịch cố định). */
+  availableHours: number;
+  /** Tổng giờ đã xếp Time-blocking trong ngày. */
+  blockedHours: number;
+  /** Tổng giờ của các task có deadline chính thức rơi vào ngày này. */
+  dueHours: number;
+  /** % công suất đã sử dụng so với availableHours (có thể > 100). */
+  utilizationPct: number;
+  /** True nếu vượt 100% công suất ngày. */
+  isOverloaded: boolean;
+  /** Danh sách các block bị xếp đè lên lịch cố định. */
+  overlaps: DailyBlockOverlap[];
+  /** Các khung giờ trống gợi ý (bắt đầu từ startHour, độ dài duration). */
+  suggestedFreeSlots: { startHour: number; endHour: number }[];
+}
+
+export type TaskSortBy = "deadline" | "personal_deadline" | "priority" | "hours";

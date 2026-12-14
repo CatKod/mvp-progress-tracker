@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  CalendarClock,
   CalendarRange,
   CircleAlert,
+  FlaskConical,
   LayoutGrid,
-  MoonStar,
   ShieldCheck,
 } from "lucide-react";
 import { useTrackerApi } from "@/components/tracker-provider";
@@ -15,80 +16,64 @@ import { Progress } from "@/components/ui/progress";
 import { useI18n } from "@/lib/i18n";
 import type { DictionaryKey } from "@/lib/i18n/types";
 
-const STEPS: { icon: React.ComponentType<{ className?: string }>; titleKey: DictionaryKey; bodyKey: DictionaryKey }[] = [
+const STEPS: {
+  icon: React.ComponentType<{ className?: string }>;
+  titleKey: DictionaryKey;
+  bodyKey: DictionaryKey;
+}[] = [
   { icon: LayoutGrid, titleKey: "onboarding.1.title", bodyKey: "onboarding.1.body" },
   { icon: CalendarRange, titleKey: "onboarding.2.title", bodyKey: "onboarding.2.body" },
   { icon: CircleAlert, titleKey: "onboarding.3.title", bodyKey: "onboarding.3.body" },
-  { icon: MoonStar, titleKey: "onboarding.4.title", bodyKey: "onboarding.4.body" },
+  { icon: CalendarClock, titleKey: "p2.onboarding4Title", bodyKey: "p2.onboarding4Body" },
 ];
 
-/**
- * Màn 2 — Onboarding.
- * Bốn bước giới thiệu ngắn gọn, không giải thích tính năng chi tiết
- * (mục tiêu trả lời trực giác: app này giúp ích gì).
- */
 export default function OnboardingPage() {
   const router = useRouter();
-  const { t } = useI18n();
-  const { hydrated, getState, completeOnboarding, skipOnboarding } = useTrackerApi();
+  const { t, locale } = useI18n();
+  const { completeOnboarding, skipOnboarding, signInTestAccount } = useTrackerApi();
   const [step, setStep] = useState(0);
 
-  // Đã xem onboarding rồi thì vào thẳng bước kế tiếp của luồng.
-  useEffect(() => {
-    if (!hydrated || !getState().onboardingSeen) return;
-    router.replace("/login");
-  }, [hydrated, getState, router]);
-
   const last = step === STEPS.length - 1;
-
-  const finish = () => {
-    completeOnboarding();
-    router.push("/login");
-  };
-
-  const skip = () => {
-    skipOnboarding();
-    router.push("/login");
-  };
-
   const current = STEPS[step];
   const Icon = current.icon;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-6 py-12">
       <div className="mb-8 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           {t("screen.onboarding.title")}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("screen.onboarding.subtitle")}
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("screen.onboarding.subtitle")}</p>
       </div>
 
       <div className="mb-6">
         <Progress value={((step + 1) / STEPS.length) * 100} className="h-1.5" />
-        <p className="mt-2 text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="mt-2 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {t("onboarding.step", { n: step + 1, total: STEPS.length })}
         </p>
       </div>
 
       <div
         key={step}
-        className="flex flex-col items-center rounded-2xl border border-border bg-card px-6 py-12 text-center"
+        className="bento-card flex flex-col items-center px-6 py-12 text-center"
       >
-        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/12 text-primary">
           <Icon className="h-7 w-7" />
         </div>
-        <h2 className="mt-5 text-lg font-semibold text-foreground">
-          {t(current.titleKey)}
-        </h2>
+        <h2 className="mt-5 text-lg font-bold text-foreground">{t(current.titleKey)}</h2>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
           {t(current.bodyKey)}
         </p>
       </div>
 
-      <div className="mt-6 flex items-center justify-between">
-        <Button variant="ghost" onClick={skip}>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+        <Button
+          variant="ghost"
+          onClick={() => {
+            skipOnboarding();
+            router.push("/login");
+          }}
+        >
           {t("onboarding.skip")}
         </Button>
         <div className="flex items-center gap-2">
@@ -99,8 +84,12 @@ export default function OnboardingPage() {
           )}
           <Button
             onClick={() => {
-              if (last) finish();
-              else setStep((s) => s + 1);
+              if (last) {
+                completeOnboarding();
+                router.push("/login");
+              } else {
+                setStep((s) => s + 1);
+              }
             }}
           >
             {last ? t("onboarding.finish") : t("onboarding.next")}
@@ -108,18 +97,19 @@ export default function OnboardingPage() {
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-center gap-2">
-        {STEPS.map((_, i) => (
-          <button
-            key={i}
-            type="button"
-            aria-label={t("onboarding.step", { n: i + 1, total: STEPS.length })}
-            onClick={() => setStep(i)}
-            className={`h-1.5 rounded-full transition-all ${
-              i === step ? "w-6 bg-primary" : "w-1.5 bg-border"
-            }`}
-          />
-        ))}
+      <div className="mt-6 flex justify-center">
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5 rounded-xl border-primary/35 text-primary"
+          onClick={() => {
+            signInTestAccount(locale, false);
+            router.push("/");
+          }}
+        >
+          <FlaskConical className="h-3.5 w-3.5" />
+          {t("p2.testQuickLoginBtn")}
+        </Button>
       </div>
 
       <p className="mt-8 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">

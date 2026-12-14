@@ -147,7 +147,7 @@ function CalendarForm() {
               <div className="space-y-1.5">
                 <Label>{t("calendar.permissions")}</Label>
                 <div className="space-y-1.5">
-                  {KINDS.map((k, i) => (
+                  {KINDS.map((k) => (
                     <label
                       key={k}
                       className="flex cursor-pointer items-center gap-2 text-sm text-foreground"

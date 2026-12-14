@@ -1,29 +1,31 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useI18n } from "@/lib/i18n";
 
-/** Header dùng chung cho mọi màn hình. */
+/** Header dùng chung theo phong cách Modern Swiss-Bento (gọn, sắc nét, bỏ số màn kỹ thuật). */
 export function PageHeader({
-  screenNo,
+  eyebrow,
   title,
   description,
   actions,
 }: {
-  screenNo: number;
+  screenNo?: number;
+  eyebrow?: string;
   title: string;
   description?: string;
   actions?: ReactNode;
 }) {
-  const { t } = useI18n();
-
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-xs font-medium uppercase tracking-wide text-primary">
-          {t("common.screen", { no: screenNo })}
-        </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+        {eyebrow && (
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+            {eyebrow}
+          </p>
+        )}
+        <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-foreground sm:text-[26px]">
+          {title}
+        </h1>
         {description && (
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             {description}

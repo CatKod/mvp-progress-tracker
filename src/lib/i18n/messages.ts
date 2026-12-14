@@ -2,18 +2,11 @@
 
 import { useI18n } from "./index";
 import type { DictionaryKey } from "./types";
+import type { ConflictAlert } from "../types";
 
-/**
- * Dịch các chuỗi " có cấu trúc" do tầng domain sinh ra (reason của ưu tiên,
- * nội dung thông báo, thông điệp cảnh báo trùng deadline).
- *
- * Domain không import i18n để giữ cho nó thuần khiết — thay vào đó nó trả về
- * chuỗi có dạng `key` hoặc `key:arg1:arg2`, và tầng UI gọi qua đây.
- */
 export function useDomainMessages() {
   const { t } = useI18n();
 
-  /** "overdue" | "dueToday" | "inDays:3" → chuỗi đã dịch. */
   const reminderTitle = (raw: string) => {
     if (raw === "overdue") return t("notify.overdue");
     if (raw === "dueToday") return t("notify.dueToday");
@@ -22,7 +15,6 @@ export function useDomainMessages() {
     return raw;
   };
 
-  /** "bodyOverdue:Tiêu đề:3" | "bodyDue:Tiêu đề:2026-01-01" → chuỗi đã dịch. */
   const reminderBody = (raw: string) => {
     const parts = raw.split(":");
     const [key, title, arg] = parts;
@@ -31,7 +23,6 @@ export function useDomainMessages() {
     return raw;
   };
 
-  /** Reason của computePriority: "overdue" | "dueToday" | "soon:d:impact:difficulty". */
   const priorityReason = (raw: string) => {
     if (raw === "overdue") return t("priority.reason.overdue");
     if (raw === "dueToday") return t("priority.reason.dueToday");
@@ -46,14 +37,21 @@ export function useDomainMessages() {
     return raw;
   };
 
-  /** Thông điệp cảnh báo trùng deadline (màn 19). */
-  const conflictMessage = (alert: {
-    kind: "same_day" | "too_close";
-    date: string;
-    totalHours: number;
-    taskIds: string[];
-    gapDays?: number;
-  }) => {
+  const conflictMessage = (alert: ConflictAlert) => {
+    if (alert.kind === "fixed_overlap") {
+      return t("alerts.msg.fixedOverlap", {
+        fixed: alert.fixedTitle ?? "",
+        range: alert.overlapRange ?? "",
+        date: formatShort(alert.date),
+      });
+    }
+    if (alert.kind === "daily_overload") {
+      return t("alerts.msg.dailyOverload", {
+        date: formatShort(alert.date),
+        hours: alert.totalHours,
+        cap: alert.capacityHours ?? 6,
+      });
+    }
     if (alert.kind === "same_day") {
       return t("alerts.msg.sameDay", {
         count: alert.taskIds.length,

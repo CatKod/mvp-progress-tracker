@@ -1,0 +1,16 @@
+{
+  "name": "MVP Progress Tracker — Quản lý Thời gian & Deadline",
+  "short_name": "MVP Tracker",
+  "description": "Quản lý deadline, lịch học cố định, Personal Deadline và Time-blocking đêm cho sinh viên Việt-Nhật.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/globe.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
