@@ -23,7 +23,7 @@ export function DailyCapacityBar({
   const hasOverlap = summary.overlaps.length > 0;
   const danger = summary.isOverloaded || hasOverlap;
   const warn = !danger && summary.utilizationPct >= 80;
-  const usedHours = summary.blockedHours > 0 ? summary.blockedHours : summary.dueHours;
+  const usedHours = summary.blockedHours + summary.dueHours;
   const clamped = Math.min(100, Math.max(0, summary.utilizationPct));
 
   const barColor = danger

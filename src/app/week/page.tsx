@@ -608,20 +608,24 @@ function WeekContent() {
                 : ""}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
+          <div className="min-w-0 space-y-4">
+            <div className="min-w-0 space-y-1.5">
               <Label>{t("edit.title")}</Label>
               <Select value={pickedTaskId} onValueChange={(v) => setPickedTaskId(v ?? "")}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full min-w-0">
                   <SelectValue placeholder={t("p2.selectTaskPlaceholder")}>
-                    {activeTasks.find((x) => x.id === pickedTaskId)?.title ??
-                      t("p2.selectTaskPlaceholder")}
+                    <span className="block truncate">
+                      {activeTasks.find((x) => x.id === pickedTaskId)?.title ??
+                        t("p2.selectTaskPlaceholder")}
+                    </span>
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-w-[calc(100vw-2rem)] sm:max-w-md">
                   {activeTasks.map((task) => (
                     <SelectItem key={task.id} value={task.id}>
-                      {task.title} ({task.estimateHours}h)
+                      <span className="block truncate">
+                        {task.title} ({task.estimateHours}h)
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>

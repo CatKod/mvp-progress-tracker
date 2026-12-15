@@ -332,12 +332,13 @@ export function computeDailyCapacity(
     }
   }
 
+  // Chỉ cộng thêm các task hạn ngày đó nhưng CHƯA được xếp lịch ở bất kỳ ngày nào
   const dueHours = tasks
-    .filter((t) => t.status !== "done" && t.deadline === date)
+    .filter((t) => t.status !== "done" && t.deadline === date && t.blocks.length === 0)
     .reduce((sum, t) => sum + t.estimateHours, 0);
 
-  // Tải thực tế ưu tiên giờ đã time-block, nếu chưa block nhưng có deadline ngày đó vẫn phản ánh
-  const effectiveLoad = blockedHours > 0 ? blockedHours : dueHours;
+  // Tải thực tế = giờ đã xếp lịch trong ngày + giờ task hạn ngày đó chưa xếp lịch
+  const effectiveLoad = blockedHours + dueHours;
   const utilizationPct = Math.round((effectiveLoad / availableHours) * 100);
 
   // Tìm tối đa 3 khung giờ trống >= 2h trong khoảng 08:00..02:00
@@ -458,7 +459,7 @@ export function detectConflicts(
           id: `overload-${date}`,
           taskIds: dayTaskIds,
           date,
-          totalHours: summary.blockedHours > 0 ? summary.blockedHours : summary.dueHours,
+          totalHours: summary.blockedHours + summary.dueHours,
           capacityHours: summary.availableHours,
           kind: "daily_overload",
         });
