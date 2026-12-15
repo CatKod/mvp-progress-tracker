@@ -45,7 +45,7 @@ export const ja: Dictionary = {
   /** ストーリーに沿ったナビゲーショングループ（メイン／子／フローの置き換え）。 */
   "nav.group.today": "今日",
   "nav.group.mine": "自分の作業",
-  "nav.group.group": "グループ",
+  "nav.group.group": "システム",
   "nav.group.track": "追跡",
   "nav.group.system": "設定",
   "nav.menu": "メニューを開く",
@@ -475,7 +475,7 @@ export const ja: Dictionary = {
   "peak.hiddenEmpty": "モードはオフです。非表示のタスクはありません。",
 
   // ----------------------------------------------------- settings -----
-  "settings.subtitle": "言語・通知・サイレント時間・ピークモード・データ保存を管理します。",
+  "settings.subtitle": "外観・言語・プロフィール・時間枠・固定予定・データ保存を管理します。",
   "settings.language": "表示言語",
   "settings.languageHint": "言語を切り替えると日本語のラベルを含む UI 全体に反映されます。",
   "settings.profile": "学生プロフィール",

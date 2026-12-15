@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CalendarDays,
@@ -28,7 +27,6 @@ type Mode = "login" | "register";
  * - Tài khoản mới hoàn toàn mặc định ẩn dữ liệu mẫu (không gian sạch theo SPEC Phase 2).
  */
 export default function LoginPage() {
-  const router = useRouter();
   const { t, locale, locales, labels, setLocale } = useI18n();
   const { toast } = useToast();
   const { signIn, signInTestAccount, setProfile, hydrated } = useTrackerApi();
@@ -50,7 +48,7 @@ export default function LoginPage() {
       description: `${TEST_ACCOUNT_CREDENTIALS.fullName} (${TEST_ACCOUNT_CREDENTIALS.email})`,
       tone: "success",
     });
-    router.push("/");
+    window.location.href = new URL("/", window.location.origin).toString();
   };
 
   const submit = (e: React.FormEvent) => {
@@ -77,9 +75,9 @@ export default function LoginPage() {
     if (studentId.trim()) setProfile({ studentId: studentId.trim() });
 
     if (res.existing) {
-      router.push("/");
+      window.location.href = new URL("/", window.location.origin).toString();
     } else {
-      router.push("/profile");
+      window.location.href = new URL("/profile", window.location.origin).toString();
     }
   };
 

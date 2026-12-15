@@ -117,7 +117,7 @@ function WorkspaceSegmented({
           compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs",
           value === "personal"
             ? "bg-card text-foreground shadow-xs"
-            : "text-muted-foreground hover:text-foreground",
+            : "text-muted-foreground hover:text-foreground dark:text-slate-300",
         )}
       >
         <UserRound className={cn("h-3.5 w-3.5 shrink-0", compact && "hidden sm:inline")} />
@@ -133,7 +133,7 @@ function WorkspaceSegmented({
           compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs",
           value === "group"
             ? "bg-card text-foreground shadow-xs"
-            : "text-muted-foreground hover:text-foreground",
+            : "text-muted-foreground hover:text-foreground dark:text-slate-300",
         )}
       >
         <Users className={cn("h-3.5 w-3.5 shrink-0", compact && "hidden sm:inline")} />
@@ -241,8 +241,8 @@ function AppShellFrame({ children }: { children: React.ReactNode }) {
                           className={cn(
                             "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors",
                             activeItem
-                              ? "bg-primary/12 font-semibold text-primary"
-                              : "text-foreground/75 hover:bg-muted/70 hover:text-foreground",
+                              ? "bg-primary/15 font-semibold text-primary"
+                              : "text-foreground/85 hover:bg-muted/70 hover:text-foreground dark:text-slate-200",
                           )}
                         >
                           <NavIcon name={s.icon} className="h-4 w-4 shrink-0" />
@@ -352,8 +352,8 @@ function AppShellFrame({ children }: { children: React.ReactNode }) {
                               className={cn(
                                 "flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition-colors",
                                 isActive(s.href)
-                                  ? "bg-primary/12 font-semibold text-primary"
-                                  : "text-foreground/80 hover:bg-muted",
+                                  ? "bg-primary/15 font-semibold text-primary"
+                                  : "text-foreground/85 hover:bg-muted dark:text-slate-200",
                               )}
                             >
                               <NavIcon name={s.icon} className="h-4 w-4 shrink-0" />
@@ -405,8 +405,8 @@ function AppShellFrame({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          {/* Mobile compact workspace switcher */}
-          <div className="lg:hidden">
+          {/* Tablet compact workspace switcher (mobile users have it in the drawer) */}
+          <div className="hidden sm:block lg:hidden">
             <WorkspaceSegmented value={workspaceMode} onChange={setWorkspaceMode} compact />
           </div>
 

@@ -35,6 +35,7 @@ export default function PersonalDeadlinePage() {
   const { toast } = useToast();
   const { hydrated, visibleTasks, upsertTask } = useTrackerApi();
   const [confirmBatchOpen, setConfirmBatchOpen] = useState(false);
+  const [showRuleBanner, setShowRuleBanner] = useState(false);
 
   const activeTasks = useMemo(
     () =>
@@ -110,7 +111,9 @@ export default function PersonalDeadlinePage() {
             <Tooltip>
               <TooltipTrigger
                 type="button"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                onClick={() => setShowRuleBanner((prev) => !prev)}
+                aria-expanded={showRuleBanner}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <HelpCircle className="h-3.5 w-3.5" />
                 {t("p2.pdRuleShort")}
@@ -119,6 +122,15 @@ export default function PersonalDeadlinePage() {
             </Tooltip>
           </TooltipProvider>
         </div>
+
+        {showRuleBanner && (
+          <div
+            role="note"
+            className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-100"
+          >
+            {t("p2.pdTooltip")}
+          </div>
+        )}
 
         {activeTasks.length === 0 ? (
           <div className="py-10 text-center">

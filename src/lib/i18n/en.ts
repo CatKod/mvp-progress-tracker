@@ -45,7 +45,7 @@ export const en: Dictionary = {
   /** Navigation groups told as a story (replaces main / child / flow). */
   "nav.group.today": "Today",
   "nav.group.mine": "My work",
-  "nav.group.group": "Group",
+  "nav.group.group": "System",
   "nav.group.track": "Tracking",
   "nav.group.system": "Settings",
   "nav.menu": "Open menu",
@@ -478,7 +478,7 @@ export const en: Dictionary = {
   "peak.hiddenEmpty": "The mode is off — no tasks are hidden.",
 
   // ----------------------------------------------------- settings -----
-  "settings.subtitle": "Language, notifications, quiet hours, peak mode and your data backup.",
+  "settings.subtitle": "Appearance, language, profile, time budget, fixed schedule and data backup.",
   "settings.language": "Display language",
   "settings.languageHint": "Switching language applies to the whole interface, including Japanese labels.",
   "settings.profile": "Student profile",

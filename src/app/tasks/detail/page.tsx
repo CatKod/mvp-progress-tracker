@@ -173,7 +173,9 @@ function Detail() {
                 }`}
               >
                 <span>{t(s.labelKey)}</span>
-                <StatusBadge status={s.value} />
+                <span aria-hidden="true">
+                  <StatusBadge status={s.value} />
+                </span>
               </button>
             ))}
           </div>
@@ -187,14 +189,14 @@ function Detail() {
                 key={q.value}
                 type="button"
                 onClick={() => setTaskQuadrant(task.id, q.value)}
-                className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
                   task.quadrant === q.value
                     ? "border-primary bg-primary/10 font-semibold text-primary"
                     : "border-border bg-background/60 text-muted-foreground hover:bg-muted"
                 }`}
               >
-                <span>{t(q.labelKey)}</span>
-                <span className="text-[11px] opacity-75">{t(q.hintKey)}</span>
+                <span className="min-w-0 flex-1">{t(q.labelKey)}</span>
+                <span className="shrink-0 text-[11px] opacity-75">{t(q.hintKey)}</span>
               </button>
             ))}
           </div>

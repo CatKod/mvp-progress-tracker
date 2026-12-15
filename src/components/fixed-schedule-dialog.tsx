@@ -221,7 +221,7 @@ export function FixedScheduleDialog({
                 <SelectContent>
                   {HOURS_OPTIONS.slice(0, -1).map((h) => (
                     <SelectItem key={h} value={String(h)}>
-                      {String(h).padStart(2, "0")}:00
+                      {`${String(h).padStart(2, "0")}:00`}
                     </SelectItem>
                   ))}
                 </SelectContent>
